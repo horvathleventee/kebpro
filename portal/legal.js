@@ -244,7 +244,7 @@ const previousDocsV5 = Object.freeze({
     ],
   }),
 });
-const docs = Object.freeze({
+const previousDocsV6 = Object.freeze({
   terms: previousDocsV5.terms,
   privacy: Object.freeze({
     version: 'draft-2026-11-10-v6',
@@ -294,6 +294,7 @@ const docs = Object.freeze({
     ],
   }),
 });
+const docs = require('./legal-2026-11-28.json');
 function hash(doc) {
   return crypto.createHash('sha256').update(JSON.stringify(doc)).digest('hex');
 }
@@ -302,6 +303,7 @@ function snapshot(kind) {
   return { version: d.version, hash: hash(d) };
 }
 function resolve(kind, version) {
+  if (previousDocsV6[kind]?.version === version && previousDocsV6[kind]) return previousDocsV6[kind];
   return docs[kind]?.version === version
     ? docs[kind]
     : previousDocsV5[kind]?.version === version
