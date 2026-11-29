@@ -1109,7 +1109,13 @@ function createPortalApp({
     const listing = require('./listing').options(req.query),
       tomorrow = domain.addDays(domain.localTime(now()).date, 1);
     const state = store.readAdmin
-      ? await store.readAdmin(date, tomorrow, listing, domain.callDeliveryDates(now()))
+      ? await store.readAdmin(
+          date,
+          tomorrow,
+          listing,
+          domain.callDeliveryDates(now()),
+          domain.localTime(now()).date,
+        )
       : await store.read();
     const calls = domain.callSchedule(state, now());
     const todo = {
@@ -1119,6 +1125,8 @@ function createPortalApp({
         0,
       ),
       pending: state.users.filter((u) => u.role === 'partner' && u.status === 'pending').length,
+      addresses: require('./staff-tasks').addresses(state).length,
+      dispatches: require('./staff-tasks').dispatches(state, now()).length,
     };
     res.json({
       todo,

@@ -52,11 +52,36 @@ function Count({ id, count, className }: { id: string; count: number; className:
     </span>
   );
 }
-export function Navigation({ role, active }: { role: 'staff' | 'partner'; active: string }) {
+export function Navigation({
+  role,
+  active,
+  complaints = 0,
+  applications = 0,
+  addresses = 0,
+  dispatches = 0,
+}: {
+  role: 'staff' | 'partner';
+  active: string;
+  complaints?: number;
+  applications?: number;
+  addresses?: number;
+  dispatches?: number;
+}) {
+  const counts: Record<string, number> =
+    role === 'staff'
+      ? {
+          complaints,
+          applications,
+          'delivery-locations': addresses,
+          'delivery-planning': dispatches,
+        }
+      : {};
   return (
     <>
       {(role === 'staff' ? staffLinks : partnerLinks).map(([id, icon, label]) => (
-        <Link key={id} id={id} icon={icon} label={label} active={active} />
+        <Link key={id} id={id} icon={icon} label={label} active={active}>
+          <Count id={'nav-' + id + '-count'} className="nav-task-count" count={counts[id] || 0} />
+        </Link>
       ))}
     </>
   );
@@ -65,17 +90,21 @@ export function MobileNavigation({
   active,
   complaints,
   applications,
+  addresses = 0,
+  dispatches = 0,
 }: {
   active: string;
   complaints: number;
   applications: number;
+  addresses?: number;
+  dispatches?: number;
 }) {
   const [group, setGroup] = React.useState('');
   const groups = [
     {
       name: 'Kiszállítások',
       ids: ['tracking', 'delivery-planning', 'delivery-locations'],
-      count: 0,
+      count: addresses + dispatches,
     },
     {
       name: 'Ügyintézés',
@@ -84,7 +113,7 @@ export function MobileNavigation({
     },
   ];
   const more = useRef<HTMLDetailsElement>(null),
-    total = complaints + applications;
+    total = complaints + applications + addresses + dispatches;
   useEffect(() => {
     const closeOutside = (event: MouseEvent) => {
       if (more.current?.open && !event.composedPath().includes(more.current))
@@ -139,7 +168,11 @@ export function MobileNavigation({
                 complaints +
                 ' nyitott bejelentés, ' +
                 applications +
-                ' várakozó regisztráció'
+                ' várakozó regisztráció, ' +
+                addresses +
+                ' ellenőrzésre váró cím, ' +
+                dispatches +
+                ' jármű-hozzárendelésre váró túra'
               : '')
           }
         >
@@ -190,6 +223,20 @@ export function MobileNavigation({
                       id="mobile-applications-count"
                       className="mobile-item-count"
                       count={applications}
+                    />
+                  )}
+                  {id === 'delivery-locations' && (
+                    <Count
+                      id="mobile-addresses-count"
+                      className="mobile-item-count"
+                      count={addresses}
+                    />
+                  )}
+                  {id === 'delivery-planning' && (
+                    <Count
+                      id="mobile-dispatches-count"
+                      className="mobile-item-count"
+                      count={dispatches}
                     />
                   )}
                 </Link>

@@ -131,14 +131,36 @@ function suggestPartnerAddress(state, partnerId, input, now = new Date()) {
     'A szállítási cím időközben megváltozott vagy a pont érvénytelen.',
     409,
   );
-  partner[input.secondary ? 'secondaryTrackingSuggestion' : 'trackingAddressSuggestion'] = {
+  const field = input.secondary ? 'secondaryTrackingSuggestion' : 'trackingAddressSuggestion';
+  if (!input.secondary) delete partner.trackingPointRequired;
+  const previous = partner[field];
+  if (
+    previous?.id &&
+    previous.address === address &&
+    previous.latitude === input.latitude &&
+    previous.longitude === input.longitude
+  )
+    return;
+  partner[field] = {
     address: address,
     latitude: input.latitude,
     longitude: input.longitude,
     submittedAt: now.toISOString(),
     id: randomUUID(),
   };
-  if (!input.secondary) delete partner.trackingPointRequired;
+  domain.queueStaffNotification(
+    state,
+    'staff-address',
+    partner.id + ':' + field + ':' + partner[field].id,
+    'Szállítási cím vár jóváhagyásra',
+    partner.name +
+      ' · ' +
+      (input.secondary
+        ? partner.secondaryName || 'Második cím'
+        : partner.addressName || 'Alapértelmezett cím'),
+    '/partner-admin/#delivery-locations',
+    now,
+  );
 }
 
 function updatePartnerDeliveryAddress(state, input) {

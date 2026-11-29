@@ -245,7 +245,7 @@ function queueMessage(state, partnerId, key, title, body, url, category) {
   });
   return true;
 }
-function queueStaffNotification(state, category, eventId, title, body, url) {
+function queueStaffNotification(state, category, eventId, title, body, url, now = new Date()) {
   for (const user of (state.users || []).filter(
     (u) => u.role === 'staff' && u.status === 'approved',
   )) {
@@ -259,7 +259,7 @@ function queueStaffNotification(state, category, eventId, title, body, url) {
       body,
       url,
       category,
-      createdAt: new Date().toISOString(),
+      createdAt: now.toISOString(),
       status: state.pushMode === 'live' ? 'pending' : 'simulation',
       attempts: 0,
     });

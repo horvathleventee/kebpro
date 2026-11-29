@@ -21,7 +21,13 @@ function pushProvider(endpoint) {
 }
 const staffCategory = (message) =>
   (message.category === 'restart-warning' && Boolean(message.staffUserId)) ||
-  ['staff-order', 'staff-complaint', 'staff-registration'].includes(message.category);
+  [
+    'staff-order',
+    'staff-complaint',
+    'staff-registration',
+    'staff-address',
+    'staff-dispatch',
+  ].includes(message.category);
 
 function eligible(state, message, now) {
   if (message.category === 'restart-warning') {
@@ -31,14 +37,24 @@ function eligible(state, message, now) {
         (u) => u.role === 'partner' && u.status === 'approved' && u.partnerId === message.partnerId,
       );
   }
-  if (staffCategory(message))
-    return (
+  if (staffCategory(message)) {
+    const active =
       Boolean(
         state.users?.some(
           (u) => u.id === message.staffUserId && u.role === 'staff' && u.status === 'approved',
         ),
-      ) && now.getTime() - Date.parse(message.createdAt) < MAX_AGE_MS
-    );
+      ) && now.getTime() - Date.parse(message.createdAt) < MAX_AGE_MS;
+    if (!active) return false;
+    if (message.category === 'staff-address')
+      return require('./staff-tasks')
+        .addresses(state)
+        .some((task) => message.key === 'staff-address:' + task.id);
+    if (message.category === 'staff-dispatch')
+      return require('./staff-tasks')
+        .dispatches(state, now)
+        .some((task) => message.key === 'staff-dispatch:' + task.id);
+    return true;
+  }
   const partner = state.partners.find((p) => p.id === message.partnerId);
   if (state.users?.some((u) => u.partnerId === message.partnerId && u.status === 'disabled'))
     return false;

@@ -189,14 +189,14 @@ function createPostgresStore({
         return state;
       });
     },
-    readAdmin: async (date, tomorrow, listing, callDates = []) => {
+    readAdmin: async (date, tomorrow, listing, callDates = [], today = date) => {
       await ready;
       return transaction(async (client) => {
         const state = await readState(client, true);
         state._orders = await require('../listing').sqlPage(client, listing);
         const rows = await client.query(
-          "SELECT body FROM kebpro_portal.orders WHERE body->>'date' = ANY($1::text[])",
-          [[...new Set([date, tomorrow, ...callDates])]],
+          "SELECT body FROM kebpro_portal.orders WHERE body->>'date' = ANY($1::text[]) OR (body->>'date' >= $2 AND body->>'kind' = 'order')",
+          [[...new Set([date, tomorrow, ...callDates])], today],
         );
         state.responses = rows.rows.map((r) => r.body);
         return state;

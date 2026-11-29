@@ -85,6 +85,21 @@ h3 {
 .muted {
   color: var(--muted);
 }
+.nav-task-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  margin-left: auto;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #c7332f;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
 .small {
   font-size: 12px;
 }
@@ -4591,6 +4606,48 @@ body[data-role='partner'] .cart-line label {
 body[data-role='partner'] .delivery-picker h2 {
   margin-bottom: 12px;
   font-size: 19px;
+}
+body[data-role='partner'] .delivery-address-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 22px;
+}
+body[data-role='partner'] .delivery-address-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  min-height: 76px;
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+body[data-role='partner'] .delivery-address-choice:only-child {
+  grid-column: 1 / -1;
+}
+body[data-role='partner'] .delivery-address-choice strong {
+  font-size: 17px;
+}
+body[data-role='partner'] .delivery-address-choice small {
+  color: #536577;
+  font-size: 13px;
+  line-height: 1.4;
+}
+body[data-role='partner'] .delivery-address-choice[aria-pressed='true'] {
+  border-color: #357557;
+  background: #f1f8f3;
+}
+body[data-role='partner'] .delivery-address-choice:hover:not(:disabled) {
+  border-color: #357557;
+}
+body[data-role='partner'] .delivery-address-choice:disabled {
+  cursor: not-allowed;
 }
 body[data-role='partner'] .delivery-selected {
   display: flex;

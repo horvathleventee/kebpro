@@ -43,7 +43,13 @@ interface DashboardOrder {
 }
 interface DashboardData {
   allOrders?: DashboardOrder[];
-  todo?: { date?: string; missing?: number; pending?: number };
+  todo?: {
+    date?: string;
+    missing?: number;
+    pending?: number;
+    addresses?: number;
+    dispatches?: number;
+  };
   allPartners: {
     complaints?: { status: string; orderId?: string | null; resolvedAt?: string | null }[];
   }[];
@@ -97,6 +103,28 @@ function Dashboard({
       <section className="section-gap dashboard-overview">
         <h2>Áttekintés</h2>
         <div className="todo-grid">
+          {!!t.addresses && (
+            <a className="card todo-card" href="#delivery-locations">
+              <span className="todo-icon" aria-hidden="true">
+                ⌖
+              </span>
+              <span>
+                <span className="todo-label">Jóváhagyásra váró címek</span>
+                <strong>{t.addresses}</strong>
+              </span>
+            </a>
+          )}
+          {!!t.dispatches && (
+            <a className="card todo-card" href="#delivery-planning">
+              <span className="todo-icon" aria-hidden="true">
+                ↗
+              </span>
+              <span>
+                <span className="todo-label">Autó-hozzárendelésre váró túrák</span>
+                <strong>{t.dispatches}</strong>
+              </span>
+            </a>
+          )}
           <button className="card todo-card" data-action="todo-new" onClick={() => onView('new')}>
             <span className="todo-icon" aria-hidden="true">
               ▤

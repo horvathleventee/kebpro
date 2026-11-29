@@ -5,12 +5,14 @@ const auth = require('../../portal/auth');
 let portal;
 let server;
 let origin;
+let clock;
 const password = 'Password123';
 
 test.beforeEach(async () => {
+  clock = new Date('2026-10-14T08:00:00Z');
   portal = createPortalApp({
     filename: ':memory:',
-    now: () => new Date('2026-10-14T08:00:00Z'),
+    now: () => clock,
     developerUsername: 'developer',
     adminCredentials: { username: 'developer', password },
     sendEmail: async () => {},
@@ -40,6 +42,83 @@ test.beforeEach(async () => {
   server = portal.app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   origin = 'http://127.0.0.1:' + server.address().port;
+});
+
+test('admin task badges follow registrations, address review and closed-day vehicle assignments', async ({
+  page,
+}) => {
+  const domain = require('../../portal/domain');
+  const tracking = require('../../portal/tracking');
+  const { createWorker } = require('../../portal/worker');
+  await auth.register(portal.store, {
+    username: 'waiting',
+    password,
+    email: 'waiting@example.invalid',
+    company: 'Új partner',
+    contact: 'Test',
+    phone: '+36301234567',
+    address: 'Új bolt 2.',
+  });
+  await portal.store.change((state) => {
+    const partner = state.partners[0];
+    Object.assign(partner, { secondaryName: 'Raktár', secondaryAddress: 'Raktár utca 2.' });
+    tracking.suggestPartnerAddress(
+      state,
+      partner.id,
+      { secondary: true, address: partner.secondaryAddress, latitude: 47, longitude: 19 },
+      clock,
+    );
+    domain.submitResponse(
+      state,
+      partner.id,
+      {
+        kind: 'order',
+        date: domain.nextDelivery(state, partner, clock).date,
+        items: [{ productId: 'product-1', unit: 'db', quantity: 1, spitWeight: 5 }],
+        requestId: domain.id(),
+        expectedPrices: [10000],
+      },
+      clock,
+    );
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, 'partner-admin', 'otheradmin', 'dashboard');
+  await expect(page.getByRole('link', { name: /Jóváhagyásra váró címek/ })).toContainText('1');
+  await expect(page.locator('#mobile-more-count')).toHaveText('2');
+  clock = new Date('2026-10-14T10:00:00Z');
+  const worker = createWorker({ store: portal.store, now: () => clock });
+  await worker.tick();
+  await worker.tick();
+  await page.reload();
+  await expect(page.getByRole('link', { name: /Autó-hozzárendelésre váró túrák/ })).toContainText(
+    '1',
+  );
+  await expect(page.locator('#mobile-more-count')).toHaveText('3');
+  await page.locator('#mobile-more summary').click();
+  await page.getByRole('button', { name: /Kiszállítások/ }).click();
+  await expect(page.locator('#mobile-addresses-count')).toHaveText('1');
+  await expect(page.locator('#mobile-dispatches-count')).toHaveText('1');
+  let state = await portal.store.read();
+  for (const category of ['staff-registration', 'staff-address', 'staff-dispatch'])
+    expect(
+      state.outbox.filter((m) => m.category === category && m.staffUserId === 'other-admin').length,
+    ).toBe(1);
+  await portal.store.change((s) => {
+    const order = s.responses[0];
+    tracking.verifyPartnerAddress(s, {
+      partnerId: s.partners[0].id,
+      secondary: true,
+      address: 'Raktár utca 2.',
+      latitude: 47,
+      longitude: 19,
+    });
+    s.trackingVehicles = [{ id: 'car', deviceId: 'device' }];
+    tracking.assign(s, { routeId: order.routeId, date: order.date, vehicleId: 'car' });
+  });
+  await page.reload();
+  await expect(page.locator('#mobile-more-count')).toHaveText('1');
+  state = await portal.store.read();
+  expect(require('../../portal/staff-tasks').dispatches(state, clock)).toHaveLength(0);
 });
 
 test.afterEach(async () => {
@@ -151,27 +230,22 @@ test('second address is saved with its map point, approved, and attached to the 
     let state = await portal.store.read();
     expect(state.partners[0].secondaryTrackingSuggestion).toBeTruthy();
     await page.goto(origin + '/partner/#order');
-    await expect(
-      page
-        .getByRole('combobox', { name: 'Szállítási cím', exact: true })
-        .locator('option[value=secondary]'),
-    ).toBeDisabled();
+    await expect(page.locator('[data-address-key=secondary]')).toBeDisabled();
     await login(page, 'partner-admin', 'otheradmin', 'delivery-locations');
     await page.getByRole('button', { name: /E2E Partner · Raktár/ }).click();
     await page.getByLabel('Ellenőriztem, hogy a pont ehhez a címhez tartozik.').check();
     await page.getByRole('button', { name: 'Szállítási pont jóváhagyása', exact: true }).click();
     await expect(page.getByText('A módosítást elmentettük.')).toBeVisible();
     await page.goto(origin + '/partner/#order');
-    await page
-      .getByRole('combobox', { name: 'Szállítási cím', exact: true })
-      .selectOption('secondary');
+    await page.locator('[data-address-key=secondary]').click();
     await page.locator('[data-action=choose-product]').click();
     await page.locator('.product-picker [data-product]').first().click();
     await page.locator('#spitWeight').selectOption('20');
     await page.locator('#add-product button[type=submit]').click();
     await page.reload();
-    await expect(page.getByRole('combobox', { name: 'Szállítási cím', exact: true })).toHaveValue(
-      'secondary',
+    await expect(page.locator('[data-address-key=secondary]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
     );
     await page.locator('[data-action=review]').click();
     await expect(page.getByRole('dialog')).toContainText('Raktár · Budapest, Raktár utca 2.');
@@ -183,13 +257,15 @@ test('second address is saved with its map point, approved, and attached to the 
     expect(order.trackingAddress.orderSnapshot).toBe(true);
     expect(order.total).toBe(40000);
     await page.locator('[data-action=edit-order]').first().click();
-    await expect(page.getByRole('combobox', { name: 'Szállítási cím', exact: true })).toHaveValue(
-      'secondary',
+    await expect(page.locator('[data-address-key=secondary]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
     );
     await page.locator('[data-action=cancel-edit]').click();
     await page.goto(origin + '/partner/#order');
-    await expect(page.getByRole('combobox', { name: 'Szállítási cím', exact: true })).toHaveValue(
-      'primary',
+    await expect(page.locator('[data-address-key=primary]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
     );
     await page.goto(origin + '/partner/#settings');
     await address.getByRole('button', { name: 'Cím szerkesztése' }).click();
@@ -200,9 +276,7 @@ test('second address is saved with its map point, approved, and attached to the 
     expect((await portal.store.read()).responses[0].address).toBe(order.address);
     await page.goto(origin + '/partner/#history');
     await page.locator('[data-action=edit-order]').first().click();
-    await expect(page.getByRole('combobox', { name: 'Szállítási cím', exact: true })).toHaveValue(
-      'saved',
-    );
+    await expect(page.locator('[data-address-key=saved]')).toHaveAttribute('aria-pressed', 'true');
     await page.locator('[data-action=review]').click();
     await expect(page.getByRole('dialog')).toContainText(order.address);
     await page.locator('#submit-confirm').click();

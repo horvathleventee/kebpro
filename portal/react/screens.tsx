@@ -142,19 +142,38 @@ const screens = {
     active,
     complaints,
     applications,
+    addresses = 0,
+    dispatches = 0,
   }: {
     role: 'staff' | 'partner';
     active: string;
     complaints: number;
     applications: number;
+    addresses?: number;
+    dispatches?: number;
   }) {
     const nav = document.querySelector(role === 'staff' ? '.staff-desktop-nav' : '.partner-nav')!;
     if (!navRoot) navRoot = createRoot(nav);
-    navRoot.render(<Navigation role={role} active={active} />);
+    navRoot.render(
+      <Navigation
+        role={role}
+        active={active}
+        complaints={complaints}
+        applications={applications}
+        addresses={addresses}
+        dispatches={dispatches}
+      />,
+    );
     if (role === 'staff') {
       if (!mobileNavRoot) mobileNavRoot = createRoot(document.querySelector('.staff-mobile-nav')!);
       mobileNavRoot.render(
-        <MobileNavigation active={active} complaints={complaints} applications={applications} />,
+        <MobileNavigation
+          active={active}
+          complaints={complaints}
+          applications={applications}
+          addresses={addresses}
+          dispatches={dispatches}
+        />,
       );
     }
   },

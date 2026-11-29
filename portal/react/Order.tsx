@@ -79,6 +79,34 @@ function Order({
         : data.addressName || 'Alapértelmezett cím') +
     ' · ' +
     destination;
+  const addresses = [
+    {
+      key: 'primary',
+      name: data.addressName || 'Alapértelmezett cím',
+      address: data.address,
+      disabled: false,
+    },
+    ...(data.secondaryAddress
+      ? [
+          {
+            key: 'secondary',
+            name: data.secondaryName || 'Második cím',
+            address: data.secondaryAddress,
+            disabled: !secondAvailable,
+          },
+        ]
+      : []),
+    ...(historical
+      ? [
+          {
+            key: 'saved',
+            name: response?.addressName || 'Korábbi cím',
+            address: destination,
+            disabled: !canUseDestination,
+          },
+        ]
+      : []),
+  ];
   const [noteValue, setNoteValue] = React.useState(note);
   const [, setCartVersion] = React.useState(0);
   const [selectedProduct, setSelectedProduct] = React.useState<Product | null>(null);
@@ -91,36 +119,24 @@ function Order({
   return (
     <>
       <section className="card delivery-picker" aria-labelledby="delivery-picker-title">
-        <label>
-          Szállítási cím
-          <select
-            value={historical ? 'saved' : second ? 'secondary' : 'primary'}
-            onChange={(e) =>
-              actions.address(
-                e.target.value === 'primary'
-                  ? data.address
-                  : e.target.value === 'secondary'
-                    ? data.secondaryAddress!
-                    : destination,
-              )
-            }
-          >
-            <option value="primary">
-              {data.addressName || 'Alapértelmezett cím'} · {data.address}
-            </option>
-            {data.secondaryAddress && (
-              <option value="secondary" disabled={!secondAvailable}>
-                {data.secondaryName} · {data.secondaryAddress}
-                {!secondAvailable && ' · Jóváhagyásra vár'}
-              </option>
-            )}
-            {historical && (
-              <option value="saved" disabled={!canUseDestination}>
-                {response?.addressName || 'Korábbi cím'} · {destination}
-              </option>
-            )}
-          </select>
-        </label>
+        <h2>Szállítási cím</h2>
+        <div className="delivery-address-choices" role="group" aria-label="Szállítási cím">
+          {addresses.map((choice) => (
+            <button
+              type="button"
+              key={choice.key}
+              data-address-key={choice.key}
+              className="delivery-address-choice"
+              aria-pressed={destination === choice.address}
+              disabled={choice.disabled}
+              onClick={() => actions.address(choice.address)}
+            >
+              <strong>{choice.name}</strong>
+              <small>{choice.address}</small>
+              {choice.key === 'secondary' && choice.disabled && <small>Jóváhagyásra vár</small>}
+            </button>
+          ))}
+        </div>
         {!canUseDestination && (
           <p role="alert" className="notice warning">
             A piszkozat szállítási címe megváltozott vagy jóváhagyásra vár. Válassz használható

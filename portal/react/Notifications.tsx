@@ -100,8 +100,9 @@ function Notifications({
       <section className="card section-gap">
         <h2>Admin értesítések ezen az eszközön</h2>
         <p>
-          Új rendelésről, bejelentésről és regisztrációról értesítést kaphatsz. iPhone-on előbb add
-          az adminfelületet a főképernyőhöz, és onnan nyisd meg.
+          Új rendelésről, bejelentésről, regisztrációról, címjóváhagyásról és a rendelési nap
+          lezárása után szükséges jármű-hozzárendelésről értesítést kaphatsz. iPhone-on előbb add az
+          adminfelületet a főképernyőhöz, és onnan nyisd meg.
         </p>
         <p role="status" className={deviceStatus === 'on' ? 'settings-success' : 'muted'}>
           {deviceStatus === 'checking' && 'Az eszköz állapotának ellenőrzése…'}

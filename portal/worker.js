@@ -21,6 +21,7 @@ function createWorker({
       await store.change((s) => {
         s.pushMode = live ? 'live' : 'simulation';
         runReminders(s, clock);
+        require('./staff-tasks').queue(s, clock);
       });
       await require('./tracking-monitor').monitorTracking({
         store,

@@ -610,6 +610,8 @@ export function startPortalController(screens: PortalScreens) {
       active: tab,
       complaints,
       applications: appState.state.data.todo?.pending || 0,
+      addresses: appState.state.data.todo?.addresses || 0,
+      dispatches: appState.state.data.todo?.dispatches || 0,
     });
     if (!document.getElementById('react-app-root')) {
       const root = document.createElement('div');
