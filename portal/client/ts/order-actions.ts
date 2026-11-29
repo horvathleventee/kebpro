@@ -19,13 +19,23 @@ interface OrderState {
   requestId: string;
   deliveryAddress?: string;
 }
+export interface ReviewOptions {
+  addresses: { key: string; name: string; address: string; disabled: boolean }[];
+  selected: string;
+  onAddress(value: string): void;
+  onNote(value: string): void;
+}
 interface OrderContext {
   getState(): OrderState;
   setState(changes: Partial<OrderState> & { historyPage?: number }): void;
   render(): void;
   saveDraft(): void;
   toast(message: string): void;
-  confirm(title: string, action: () => void | Promise<void>, context?: { name?: string }): void;
+  confirm(
+    title: string,
+    action: () => void | Promise<void>,
+    context?: { name?: string; options?: ReviewOptions },
+  ): void;
   openProductPicker(onSelect: (product: { id: string; name: string }) => void): void;
   editHistoryOrder(id: string): void;
   api(path: string, body: object): Promise<unknown>;
@@ -101,6 +111,7 @@ export function createOrderActions(ctx: OrderContext) {
     },
     address(value: string) {
       update({ deliveryAddress: value, requestId: newRequest() });
+      ctx.saveDraft();
       ctx.render();
     },
     selectDelivery(date: string, element?: HTMLSelectElement) {
@@ -181,7 +192,7 @@ export function createOrderActions(ctx: OrderContext) {
         await ctx.load();
       });
     },
-    review(deliveryAddress?: string, label?: string) {
+    review(deliveryAddress?: string, label?: string, options?: ReviewOptions) {
       try {
         const { data, cart, note } = state(),
           unavailable = cart.filter((i) => !data.products.some((p) => p.id === i.productId));
@@ -206,7 +217,9 @@ export function createOrderActions(ctx: OrderContext) {
               date: ctx.chosenDelivery().date,
               items: current.cart,
               expectedPrices,
-              deliveryAddress,
+              deliveryAddress: options
+                ? current.deliveryAddress || deliveryAddress
+                : deliveryAddress,
               note: current.note,
               requestId: current.requestId,
               responseId: current.editing?.id,
@@ -224,7 +237,7 @@ export function createOrderActions(ctx: OrderContext) {
             ctx.navigate('history');
             ctx.toast('Rendelés rögzítve: ' + result.response.id.slice(0, 8).toUpperCase());
           },
-          { name: label },
+          { name: label, options },
         );
       } catch (error) {
         ctx.toast((error as Error).message);

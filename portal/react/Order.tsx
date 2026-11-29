@@ -111,6 +111,44 @@ function Order({
   const [, setCartVersion] = React.useState(0);
   const [selectedProduct, setSelectedProduct] = React.useState<Product | null>(null);
   React.useEffect(() => setNoteValue(note), [note, next.date]);
+  const spitSelected = !!selectedProduct && isSpit(selectedProduct.id);
+  const fixedUnit = selectedProduct?.orderUnit || (spitSelected ? 'db' : undefined);
+  const [composeDate, setComposeDate] = React.useState('');
+  const composing = composeDate === next.date;
+  const [receipt, setReceipt] = React.useState('');
+  const bar = React.useRef<HTMLDivElement>(null);
+  const hasReviewBar = composing && !!cart.length && next.open && (!response || !!editing);
+  React.useEffect(() => {
+    setReceipt('');
+  }, [composeDate, next.date, editing?.id]);
+  React.useLayoutEffect(() => {
+    const nav = document.querySelector('.partner-nav');
+    if (!hasReviewBar || !nav || !bar.current) return;
+    const position = () =>
+      bar.current?.style.setProperty(
+        '--order-nav-height',
+        nav.getBoundingClientRect().height + 'px',
+      );
+    position();
+    const observer = new ResizeObserver(position);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [hasReviewBar]);
+  React.useEffect(() => setComposeDate(''), [next.date, editing?.id]);
+  const mobileReview = () =>
+    actions.review(destination, destinationLabel, {
+      addresses,
+      selected:
+        canUseDestination &&
+        (deliveryAddress || savedAddress || addresses.filter((a) => !a.disabled).length === 1)
+          ? destination
+          : '',
+      onAddress: actions.address,
+      onNote: (value) => {
+        setNoteValue(value);
+        actions.note(value);
+      },
+    });
   const unavailable = cart.filter((i) => !data.products.some((p) => p.id === i.productId));
   const price = (item: Item) => getUnitPrice(data.products, item);
   const line = (item: Item) => getLinePrice(data.products, item);
@@ -119,30 +157,32 @@ function Order({
   return (
     <>
       <section className="card delivery-picker" aria-labelledby="delivery-picker-title">
-        <h2>Szállítási cím</h2>
-        <div className="delivery-address-choices" role="group" aria-label="Szállítási cím">
-          {addresses.map((choice) => (
-            <button
-              type="button"
-              key={choice.key}
-              data-address-key={choice.key}
-              className="delivery-address-choice"
-              aria-pressed={destination === choice.address}
-              disabled={choice.disabled}
-              onClick={() => actions.address(choice.address)}
-            >
-              <strong>{choice.name}</strong>
-              <small>{choice.address}</small>
-              {choice.key === 'secondary' && choice.disabled && <small>Jóváhagyásra vár</small>}
-            </button>
-          ))}
+        <div className="order-wide">
+          <h2>Szállítási cím</h2>
+          <div className="delivery-address-choices" role="group" aria-label="Szállítási cím">
+            {addresses.map((choice) => (
+              <button
+                type="button"
+                key={choice.key}
+                data-address-key={choice.key}
+                className="delivery-address-choice"
+                aria-pressed={destination === choice.address}
+                disabled={choice.disabled}
+                onClick={() => actions.address(choice.address)}
+              >
+                <strong>{choice.name}</strong>
+                <small>{choice.address}</small>
+                {choice.key === 'secondary' && choice.disabled && <small>Jóváhagyásra vár</small>}
+              </button>
+            ))}
+          </div>
+          {!canUseDestination && (
+            <p role="alert" className="notice warning">
+              A piszkozat szállítási címe megváltozott vagy jóváhagyásra vár. Válassz használható
+              címet.
+            </p>
+          )}
         </div>
-        {!canUseDestination && (
-          <p role="alert" className="notice warning">
-            A piszkozat szállítási címe megváltozott vagy jóváhagyásra vár. Válassz használható
-            címet.
-          </p>
-        )}
         <h2 id="delivery-picker-title">Kiszállítás időpontja</h2>
         <div className="delivery-selected">
           <div>
@@ -246,14 +286,49 @@ function Order({
             </p>
           )}
 
-          <div className="card">
+          <div className="order-mobile order-steps">
+            <button
+              className="button primary"
+              onClick={() => setComposeDate(composing ? '' : next.date)}
+            >
+              {composing
+                ? 'Vissza a választáshoz'
+                : cart.length || noteValue || editing
+                  ? 'Rendelés folytatása'
+                  : 'Rendelést állítok össze'}
+            </button>
+            {!composing && (
+              <button className="button secondary" onClick={() => actions.skip()}>
+                Most nem kérek szállítást
+              </button>
+            )}
+          </div>
+          <div className={'card ' + (composing ? '' : 'order-wide')}>
+            <h2 className="order-mobile">Rendelés összeállítása</h2>
             <form
               id="add-product"
               className="product-add"
               onSubmit={(event) => {
                 event.preventDefault();
                 event.stopPropagation();
-                if (actions.add(new FormData(event.currentTarget))) setSelectedProduct(null);
+                const values = new FormData(event.currentTarget);
+                if (actions.add(values) && selectedProduct) {
+                  const amount = Number(values.get('quantity'));
+                  const weight = Number(values.get('spitWeight'));
+                  setSelectedProduct(null);
+                  setReceipt(
+                    isSpit(selectedProduct.id)
+                      ? selectedProduct.name +
+                          ' · ' +
+                          quantity(amount) +
+                          ' db × ' +
+                          weight +
+                          ' kg · ' +
+                          quantity(amount * weight) +
+                          ' kg összesen'
+                      : selectedProduct.name + ' · ' + quantity(amount) + ' ' + values.get('unit'),
+                  );
+                } else setReceipt('');
               }}
               key={JSON.stringify(cart)}
             >
@@ -271,6 +346,7 @@ function Order({
                   data-action="choose-product"
                   onClick={(event) => {
                     event.stopPropagation();
+                    setReceipt('');
                     actions.chooseProduct(setSelectedProduct);
                   }}
                   id="product-label"
@@ -282,16 +358,22 @@ function Order({
                 <label htmlFor="quantity">
                   {selectedProduct && isSpit(selectedProduct.id) ? 'nyárs darabszáma' : 'Mennyiség'}
                 </label>
-                <input
-                  id="quantity"
-                  name="quantity"
-                  type="number"
-                  min="0.01"
-                  max="10000"
-                  step="0.01"
-                  defaultValue="1"
-                  required
-                />
+                <div className="order-quantity-value">
+                  <input
+                    id="quantity"
+                    name="quantity"
+                    type="number"
+                    min="0.01"
+                    max="10000"
+                    step="0.01"
+                    defaultValue="1"
+                    aria-describedby={fixedUnit ? 'quantity-unit' : undefined}
+                    required
+                  />
+                  {fixedUnit && (
+                    <span id="quantity-unit">{spitSelected ? 'nyárs' : fixedUnit}</span>
+                  )}
+                </div>
               </div>
               {selectedProduct && isSpit(selectedProduct.id) && (
                 <div className="field">
@@ -308,23 +390,35 @@ function Order({
                   </select>
                 </div>
               )}
-              <div className="field">
-                <label htmlFor="unit">Egység</label>
-                <select id="unit" name="unit" key={selectedProduct?.id || ''}>
-                  {(selectedProduct?.orderUnit
-                    ? [selectedProduct.orderUnit]
-                    : ['kg', 'db', 'karton', 'zacskó', 'csomag']
-                  ).map((unit) => (
-                    <option key={unit} value={unit}>
-                      {selectedProduct && isSpit(selectedProduct.id) ? 'nyárs' : unit}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {fixedUnit ? (
+                <input type="hidden" name="unit" value={fixedUnit} />
+              ) : (
+                selectedProduct && (
+                  <div className="field">
+                    <label htmlFor="unit">Egység</label>
+                    <select id="unit" name="unit" key={selectedProduct.id}>
+                      {['kg', 'db', 'karton', 'zacskó', 'csomag'].map((unit) => (
+                        <option key={unit} value={unit}>
+                          {unit}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )
+              )}
               <button className="button primary" type="submit">
                 Hozzáadom
               </button>
             </form>
+            <div role="status" className="order-mobile">
+              {receipt && cart.length > 0 && (
+                <p className="order-receipt">
+                  <strong>✓ Kosárba került</strong>
+                  <br />
+                  {receipt}
+                </p>
+              )}
+            </div>
             <details className="saved-orders section-gap">
               <summary>★ Mentett rendelési listáim ({data.templates.length})</summary>
               <p className="muted">A betöltés csak a kosarat tölti ki, rendelést nem küld be.</p>
@@ -425,19 +519,21 @@ function Order({
                 </div>
               )}
             </div>
-            <label htmlFor="order-note">Megjegyzés a rendeléshez</label>
-            <textarea
-              id="order-note"
-              maxLength={1000}
-              rows={3}
-              placeholder="Van valami, amire figyeljünk?"
-              value={noteValue}
-              onChange={(event) => {
-                event.stopPropagation();
-                setNoteValue(event.target.value);
-                actions.note(event.target.value);
-              }}
-            />
+            <div className="order-wide">
+              <label htmlFor="order-note">Megjegyzés a rendeléshez</label>
+              <textarea
+                id="order-note"
+                maxLength={1000}
+                rows={3}
+                placeholder="Van valami, amire figyeljünk?"
+                value={noteValue}
+                onChange={(event) => {
+                  event.stopPropagation();
+                  setNoteValue(event.target.value);
+                  actions.note(event.target.value);
+                }}
+              />
+            </div>
             <button
               type="button"
               className="button secondary section-gap"
@@ -460,7 +556,7 @@ function Order({
                 {cart.length} különböző termék · <strong id="cart-total">{summary}</strong>
               </p>
               <button
-                className="button primary"
+                className="button primary order-wide"
                 data-action="review"
                 onClick={(event) => {
                   event.stopPropagation();
@@ -470,9 +566,16 @@ function Order({
               >
                 Rendelés áttekintése →
               </button>
+              {hasReviewBar && (
+                <div ref={bar} className="order-mobile mobile-cart-bar">
+                  <button className="button primary" onClick={mobileReview}>
+                    {cart.length} tétel · Tovább az összesítéshez
+                  </button>
+                </div>
+              )}
             </div>
           </div>
-          <div className="section-gap">
+          <div className="section-gap order-wide">
             <button
               className="button skip-delivery"
               data-action="skip"

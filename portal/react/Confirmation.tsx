@@ -1,12 +1,28 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 type ConfirmationModel =
   | { type: 'template'; templates: { id: string; name: string }[] }
-  | { type: 'review'; date: string; lines: string[]; total: string; note: string; warning: string }
+  | {
+      type: 'review';
+      options?: import('../client/ts/order-actions').ReviewOptions;
+      date: string;
+      lines: string[];
+      total: string;
+      note: string;
+      warning: string;
+    }
   | { type: 'promotion'; product: string; unit: string }
   | { type: 'invite'; email: string }
   | { type: 'account'; name: string; disabled: boolean }
   | { type: 'text'; paragraphs: string[] };
-function ConfirmationBody({ model }: { model: ConfirmationModel }) {
+function ConfirmationBody({
+  model,
+  selected,
+  select,
+}: {
+  model: ConfirmationModel;
+  selected: string;
+  select(value: string): void;
+}) {
   if (model.type === 'template')
     return (
       <>
@@ -31,6 +47,36 @@ function ConfirmationBody({ model }: { model: ConfirmationModel }) {
     return (
       <>
         <p className="muted">Kiszállítás: {model.date}</p>
+        {model.options && (
+          <section>
+            <h3>Hová szállítsuk?</h3>
+            {model.options.addresses.length === 1 ? (
+              <p>
+                {model.options.addresses[0].name} · {selected}
+              </p>
+            ) : (
+              <div className="delivery-address-choices" role="group" aria-label="Szállítási cím">
+                {model.options.addresses.map((choice) => (
+                  <button
+                    type="button"
+                    key={choice.key}
+                    className="delivery-address-choice"
+                    disabled={choice.disabled}
+                    aria-pressed={selected === choice.address}
+                    onClick={() => {
+                      model.options!.onAddress(choice.address);
+                      select(choice.address);
+                    }}
+                  >
+                    <strong>{choice.name}</strong>
+                    <small>{choice.address}</small>
+                    {choice.disabled && <small>Jóváhagyásra vár</small>}
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
         <ul className="history-items">
           {model.lines.map((line, index) => (
             <li key={index}>{line}</li>
@@ -40,7 +86,18 @@ function ConfirmationBody({ model }: { model: ConfirmationModel }) {
           <strong>{model.total}</strong>
         </p>
         {model.warning && <p className="notice warning">{model.warning}</p>}
-        {model.note && <p className="section-gap">{model.note}</p>}
+        {model.options ? (
+          <label>
+            Megjegyzés a rendeléshez
+            <textarea
+              maxLength={1000}
+              defaultValue={model.note}
+              onChange={(e) => model.options!.onNote(e.target.value)}
+            />
+          </label>
+        ) : (
+          model.note && <p className="section-gap">{model.note}</p>
+        )}
       </>
     );
   if (model.type === 'promotion')
@@ -95,6 +152,7 @@ export function Confirmation({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     inFlight = useRef(false);
+  const [selected, select] = useState(model.type === 'review' ? model.options?.selected || '' : '');
   useLayoutEffect(() => {
     if (!dialog.open) dialog.showModal();
   }, [dialog]);
@@ -117,7 +175,7 @@ export function Confirmation({
     <>
       <h2 id="confirm-title">{title}</h2>
       <div id="confirm-content">
-        <ConfirmationBody model={model} />
+        <ConfirmationBody model={model} selected={selected} select={select} />
       </div>
       <div className="dialog-actions">
         <button
@@ -128,8 +186,19 @@ export function Confirmation({
         >
           {title === 'Archiválod ezt a rendelést?' ? 'Mégsem' : 'Vissza'}
         </button>
-        <button className="button primary" id="submit-confirm" disabled={busy} onClick={submit}>
-          {title === 'Archiválod ezt a rendelést?' ? 'Archiválás' : 'Véglegesítés'}
+        <button
+          className="button primary"
+          id="submit-confirm"
+          disabled={busy || (model.type === 'review' && !!model.options && !selected)}
+          onClick={submit}
+        >
+          {title === 'Archiválod ezt a rendelést?'
+            ? 'Archiválás'
+            : model.type === 'review'
+              ? 'Rendelés leadása'
+              : title === 'Most nem kérsz szállítást?'
+                ? 'Igen, most nem kérek'
+                : 'Véglegesítés'}
         </button>
       </div>
       <p id="confirm-error" role="alert">

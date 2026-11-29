@@ -76,6 +76,7 @@ function createOrderActions(ctx) {
     },
     address(value) {
       update({ deliveryAddress: value, requestId: newRequest() });
+      ctx.saveDraft();
       ctx.render();
     },
     selectDelivery(date, element) {
@@ -152,7 +153,7 @@ function createOrderActions(ctx) {
         await ctx.load();
       });
     },
-    review(deliveryAddress, label) {
+    review(deliveryAddress, label, options) {
       try {
         const { data, cart, note } = state(), unavailable = cart.filter((i) => !data.products.some((p) => p.id === i.productId));
         if (unavailable.length)
@@ -174,7 +175,7 @@ function createOrderActions(ctx) {
               date: ctx.chosenDelivery().date,
               items: current.cart,
               expectedPrices,
-              deliveryAddress,
+              deliveryAddress: options ? current.deliveryAddress || deliveryAddress : deliveryAddress,
               note: current.note,
               requestId: current.requestId,
               responseId: current.editing?.id,
@@ -192,7 +193,7 @@ function createOrderActions(ctx) {
             ctx.navigate("history");
             ctx.toast("Rendel\xE9s r\xF6gz\xEDtve: " + result.response.id.slice(0, 8).toUpperCase());
           },
-          { name: label }
+          { name: label, options }
         );
       } catch (error) {
         ctx.toast(error.message);

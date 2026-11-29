@@ -1051,7 +1051,13 @@ export function startPortalController(screens: PortalScreens) {
   }
   function confirmationModel(
     title: string,
-    context: { email?: string; name?: string; product?: string; unit?: string } = {},
+    context: {
+      email?: string;
+      name?: string;
+      product?: string;
+      unit?: string;
+      options?: import('./order-actions').ReviewOptions;
+    } = {},
   ): React.ComponentProps<typeof import('../../react/Confirmation').Confirmation>['model'] {
     const staticText: Record<string, string> = {
       'Archiválod ezt a rendelést?': 'A rendelést később visszaállíthatod az archívumból.',
@@ -1070,7 +1076,12 @@ export function startPortalController(screens: PortalScreens) {
         type: 'text',
         paragraphs: [
           dateLabel(chosenDelivery().date) +
-            ' napjára rögzítjük, hogy nem kérsz árut. Így a munkatársaknak nem kell telefonon rákérdezniük.',
+            ' · ' +
+            chosenDelivery().route +
+            ' – erre a kiszállításra nem kérsz árut.',
+          ...(appState.state.cart.length || appState.state.note
+            ? ['Megerősítéskor az erre a napra összeállított kosarad és megjegyzésed törlődik.']
+            : []),
         ],
       };
     if (title === 'Szokásos rendelési lista mentése')
@@ -1081,7 +1092,10 @@ export function startPortalController(screens: PortalScreens) {
     if (title === 'Ellenőrizd a rendelésed')
       return {
         type: 'review',
-        date: dateLabel(chosenDelivery().date) + (context.name ? ' · ' + context.name : ''),
+        options: context.options,
+        date:
+          dateLabel(chosenDelivery().date) +
+          (!context.options && context.name ? ' · ' + context.name : ''),
         lines: appState.state.cart.map(
           (i) =>
             i.name +
@@ -1131,7 +1145,13 @@ export function startPortalController(screens: PortalScreens) {
   function confirm(
     title: string,
     action: () => void | Promise<void>,
-    context: { email?: string; name?: string; product?: string; unit?: string } = {},
+    context: {
+      email?: string;
+      name?: string;
+      product?: string;
+      unit?: string;
+      options?: import('./order-actions').ReviewOptions;
+    } = {},
   ) {
     screens.openConfirmation({ title, model: confirmationModel(title, context), action });
   }

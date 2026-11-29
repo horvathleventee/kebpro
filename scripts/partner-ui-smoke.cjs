@@ -201,6 +201,7 @@ const { createPortalApp } = require('../portal/app'),
       false,
     );
     await partner.locator('[data-nav=order]').click();
+    await partner.getByRole('button', { name: 'Rendelést állítok össze' }).click();
     await partner.locator('[data-action=choose-product]').click();
     await partner.locator('.product-picker [data-favorite]').first().click();
     await partner.locator('.product-picker [data-favorite][aria-pressed=true]').first().waitFor();
@@ -234,12 +235,15 @@ const { createPortalApp } = require('../portal/app'),
     await partner.locator('[data-action=load-template]').first().click();
     await partner.getByText(/Lista betöltve/).waitFor();
     assert.equal(await partner.locator('[data-cart-quantity]').inputValue(), '1');
-    await partner.locator('#order-note').fill('Piszkozat teszt');
+    await partner.getByText('Tovább az összesítéshez').click();
+    const reviewNote = partner.getByRole('dialog').getByLabel('Megjegyzés a rendeléshez');
+    await reviewNote.fill('Piszkozat teszt');
+    await partner.locator('#cancel-confirm').click();
     await partner.reload();
-    await partner.locator('#cart-total').waitFor();
-    assert.equal(await partner.locator('#order-note').inputValue(), 'Piszkozat teszt');
+    await partner.getByRole('button', { name: 'Rendelés folytatása' }).click();
     assert.match(await partner.locator('#cart-total').innerText(), /2[\s\u00a0]?000/);
-    await partner.locator('[data-action=review]').click();
+    await partner.getByText('Tovább az összesítéshez').click();
+    assert.equal(await reviewNote.inputValue(), 'Piszkozat teszt');
     await partner.route('**/partner/api/responses', (route) =>
       route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }),
     );
@@ -276,7 +280,10 @@ const { createPortalApp } = require('../portal/app'),
       await partner
         .locator('.complaint-photo')
         .first()
-        .evaluate((e) => e.complete && e.naturalWidth > 0),
+        .evaluate(async (image) => {
+          await image.decode();
+          return image.naturalWidth > 0;
+        }),
     );
     await admin.reload();
     await admin.locator('.staff-mobile-nav [data-nav=dashboard]').click();
@@ -307,7 +314,10 @@ const { createPortalApp } = require('../portal/app'),
       await admin
         .locator('.complaint-photo')
         .first()
-        .evaluate((e) => e.complete && e.naturalWidth > 0),
+        .evaluate(async (image) => {
+          await image.decode();
+          return image.naturalWidth > 0;
+        }),
     );
     await admin.evaluate(() => {
       Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
@@ -348,9 +358,10 @@ const { createPortalApp } = require('../portal/app'),
     await admin.locator('[data-action=view-photo]').first().click();
     await admin.locator('.complaint-photo-viewer[open]').waitFor();
     assert.equal(
-      await admin
-        .locator('.complaint-photo-viewer img')
-        .evaluate((e) => e.complete && e.naturalWidth > 0),
+      await admin.locator('.complaint-photo-viewer img').evaluate(async (image) => {
+        await image.decode();
+        return image.naturalWidth > 0;
+      }),
       true,
     );
     await admin.locator('.complaint-photo-viewer button').click();

@@ -109,13 +109,26 @@ test('partner places an order and admin archives it', async ({ browser }) => {
     if (await partner.locator('#push-later').isVisible())
       await partner.locator('#push-later').click();
     await partner.locator('[data-nav=order]').click();
+    await expect(partner.locator('#add-product')).toBeHidden();
+    await partner.getByRole('button', { name: 'Most nem kérek szállítást' }).click();
+    await expect(partner.getByRole('dialog')).toContainText('erre a kiszállításra');
+    await partner.getByRole('button', { name: 'Vissza', exact: true }).click();
+    await partner.getByRole('button', { name: 'Rendelést állítok össze' }).click();
     await partner.locator('[data-action=choose-product]').click();
     await partner.locator('.product-picker [data-product]').first().click();
+    await expect(partner.locator('#quantity-unit')).toHaveText('nyárs');
+    await expect(partner.locator('select[name=unit]')).toHaveCount(0);
     await partner.locator('#spitWeight').selectOption('5');
     await partner.locator('#add-product button[type=submit]').click();
     await expect(partner.locator('#cart-total')).toContainText(/2[\s\u00a0]?000/);
-    await partner.locator('#order-note').fill('E2E rendelés');
-    await partner.locator('[data-action=review]').click();
+    await expect(partner.locator('.order-receipt')).toContainText('1 db × 5 kg · 5 kg összesen');
+    const review = partner.getByRole('button', { name: '1 tétel · Tovább az összesítéshez' });
+    await partner.evaluate(() => window.scrollTo(0, 0));
+    await expect(review).toBeInViewport();
+    await partner.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(review).toBeInViewport();
+    await review.click();
+    await partner.getByRole('dialog').getByLabel('Megjegyzés a rendeléshez').fill('E2E rendelés');
     await partner.locator('#submit-confirm').click();
     await partner.waitForURL('**/#history');
     await expect(partner.locator('#react-history-root')).toBeVisible();

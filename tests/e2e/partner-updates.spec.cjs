@@ -237,18 +237,25 @@ test('second address is saved with its map point, approved, and attached to the 
     await page.getByRole('button', { name: 'Szállítási pont jóváhagyása', exact: true }).click();
     await expect(page.getByText('A módosítást elmentettük.')).toBeVisible();
     await page.goto(origin + '/partner/#order');
-    await page.locator('[data-address-key=secondary]').click();
+    await page.getByRole('button', { name: 'Rendelést állítok össze' }).click();
     await page.locator('[data-action=choose-product]').click();
     await page.locator('.product-picker [data-product]').first().click();
     await page.locator('#spitWeight').selectOption('20');
     await page.locator('#add-product button[type=submit]').click();
+    await page.getByText('Tovább az összesítéshez').click();
+    await expect(page.locator('#submit-confirm')).toBeDisabled();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /Raktár/ })
+      .click();
+    await page.locator('#cancel-confirm').click();
     await page.reload();
-    await expect(page.locator('[data-address-key=secondary]')).toHaveAttribute(
+    await page.getByRole('button', { name: 'Rendelés folytatása' }).click();
+    await page.getByText('Tovább az összesítéshez').click();
+    await expect(page.getByRole('dialog').getByRole('button', { name: /Raktár/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    await page.locator('[data-action=review]').click();
-    await expect(page.getByRole('dialog')).toContainText('Raktár · Budapest, Raktár utca 2.');
     await page.locator('#submit-confirm').click();
     await page.waitForURL('**/#history');
     state = await portal.store.read();
@@ -277,7 +284,8 @@ test('second address is saved with its map point, approved, and attached to the 
     await page.goto(origin + '/partner/#history');
     await page.locator('[data-action=edit-order]').first().click();
     await expect(page.locator('[data-address-key=saved]')).toHaveAttribute('aria-pressed', 'true');
-    await page.locator('[data-action=review]').click();
+    await page.getByRole('button', { name: 'Rendelés folytatása' }).click();
+    await page.getByText('Tovább az összesítéshez').click();
     await expect(page.getByRole('dialog')).toContainText(order.address);
     await page.locator('#submit-confirm').click();
     await page.waitForURL('**/#history');
