@@ -128,6 +128,9 @@ test('partner places an order and admin archives it', async ({ browser }) => {
     await partner.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect(review).toBeInViewport();
     await review.click();
+    await expect(
+      partner.getByRole('dialog').getByRole('heading', { name: 'Ellenőrizd a rendelésed' }),
+    ).toBeFocused();
     await partner.getByRole('dialog').getByLabel('Megjegyzés a rendeléshez').fill('E2E rendelés');
     await partner.locator('#submit-confirm').click();
     await partner.waitForURL('**/#history');

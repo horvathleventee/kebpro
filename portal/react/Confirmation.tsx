@@ -153,9 +153,13 @@ export function Confirmation({
     [error, setError] = useState(''),
     inFlight = useRef(false);
   const [selected, select] = useState(model.type === 'review' ? model.options?.selected || '' : '');
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const isReview = model.type === 'review';
   useLayoutEffect(() => {
+    // Let the native dialog choose the heading before it can focus an input.
+    titleRef.current?.toggleAttribute('autofocus', isReview);
     if (!dialog.open) dialog.showModal();
-  }, [dialog]);
+  }, [dialog, isReview]);
   async function submit() {
     if (inFlight.current) return;
     inFlight.current = true;
@@ -173,7 +177,9 @@ export function Confirmation({
   }
   return (
     <>
-      <h2 id="confirm-title">{title}</h2>
+      <h2 ref={titleRef} tabIndex={isReview ? -1 : undefined} id="confirm-title">
+        {title}
+      </h2>
       <div id="confirm-content">
         <ConfirmationBody model={model} selected={selected} select={select} />
       </div>
