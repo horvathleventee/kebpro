@@ -20,9 +20,17 @@ function pushProvider(endpoint) {
   }
 }
 const staffCategory = (message) =>
+  (message.category === 'restart-warning' && Boolean(message.staffUserId)) ||
   ['staff-order', 'staff-complaint', 'staff-registration'].includes(message.category);
 
 function eligible(state, message, now) {
+  if (message.category === 'restart-warning') {
+    if (!(Date.parse(message.expiresAt) > now.getTime())) return false;
+    if (!staffCategory(message))
+      return state.users.some(
+        (u) => u.role === 'partner' && u.status === 'approved' && u.partnerId === message.partnerId,
+      );
+  }
   if (staffCategory(message))
     return (
       Boolean(
@@ -68,7 +76,7 @@ function eligible(state, message, now) {
       route &&
       (phase === 'evening'
         ? current.date === addDays(cutoffDate, -1) && current.time >= '17:00'
-        : current.date === cutoffDate && current.time >= '10:00' && current.time < '14:00') &&
+        : current.date === cutoffDate && current.time >= '10:00' && current.time < '12:00') &&
       !state.responses.some((r) => r.partnerId === partner.id && r.date === date)
     );
   }
@@ -249,7 +257,13 @@ async function dispatchNotifications(
                       Math.floor(require('./tracking-service').untilMidnight(now()) / 1000),
                     ),
                   )
-                : task.ttl,
+                : message.category === 'restart-warning'
+                  ? Math.max(
+                      0,
+                      Math.floor((Date.parse(message.expiresAt) - now().getTime()) / 1000),
+                    )
+                  : task.ttl,
+            ...(message.category === 'restart-warning' ? { urgency: 'high' } : {}),
             timeout: 15000,
             vapidDetails: {
               subject,

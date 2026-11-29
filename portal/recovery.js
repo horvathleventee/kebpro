@@ -44,9 +44,9 @@ function createRecovery({ store, sendEmail, origin, clock = () => Date.now() }) 
       try {
         await sendEmail({
           to: email,
-          subject: 'Kebpro · Jelszó visszaállítása',
+          subject: 'Halasi Kebpro · Jelszó visszaállítása',
           text:
-            'Jelszó-visszaállítást kértek a Kebpro fiókodhoz.\n\nÚj jelszó megadása: ' +
+            'Jelszó-visszaállítást kértek a Halasi Kebpro fiókodhoz.\n\nÚj jelszó megadása: ' +
             url.href +
             '\n\nA link 30 percig, egyszer használható. A korábbi jelszavadat is megadhatod. Ha nem te kérted, hagyd figyelmen kívül ezt a levelet; a jelszavad nem változik meg.' +
             (['localhost', '127.0.0.1'].includes(site.hostname)

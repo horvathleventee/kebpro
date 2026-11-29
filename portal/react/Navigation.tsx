@@ -4,9 +4,8 @@ const staffLinks = [
   ['tracking', '◉', 'Járműkövetés'],
   ['delivery-planning', '▦', 'Kiszállítások tervezése'],
   ['delivery-locations', '⌖', 'Szállítási helyek'],
-  ['packing', '☷', 'Összekészítés'],
+  ['products', '▤', 'Árbeállítás'],
   ['complaints', '✉', 'Bejelentések'],
-  ['products', '▤', 'Termékek'],
   ['calls', '☎', 'Kit hívjunk?'],
   ['news', '▤', 'Hírek és akciók'],
   ['settings', '⚙', 'Túrák és partnerek'],
@@ -78,7 +77,6 @@ export function MobileNavigation({
       ids: ['tracking', 'delivery-planning', 'delivery-locations'],
       count: 0,
     },
-    { name: 'Termékek és hírek', ids: ['products', 'news'], count: 0 },
     {
       name: 'Ügyintézés',
       ids: ['complaints', 'settings', 'applications', 'notifications'],
@@ -112,9 +110,14 @@ export function MobileNavigation({
   }, []);
   return (
     <>
-      <Link id="dashboard" icon="▦" label="Rendelések" active={active} />
-      <Link id="packing" icon="☷" label="Összekészítés" active={active} />
-      <Link id="calls" icon="☎" label="Kit hívjunk?" active={active} />
+      <Link
+        id="dashboard"
+        icon="▦"
+        label="Rendelések"
+        active={active === 'calls' ? 'dashboard' : active}
+      />
+      <Link id="products" icon="▤" label="Árbeállítás" active={active} />
+      <Link id="news" icon="▤" label="Hírek és akciók" active={active} />
       <details
         id="mobile-more"
         ref={more}
@@ -126,7 +129,9 @@ export function MobileNavigation({
         }}
       >
         <summary
-          className={!['dashboard', 'packing', 'calls'].includes(active) ? 'active' : undefined}
+          className={
+            !['dashboard', 'products', 'calls', 'news'].includes(active) ? 'active' : undefined
+          }
           aria-label={
             'További menüpontok' +
             (total

@@ -1,7 +1,7 @@
 const OFFLINE = '/partner/assets/offline.html',
   UNAVAILABLE = '/partner/assets/unavailable.html',
   STYLE = '/partner/assets/offline.css';
-const CACHE = 'kebpro-partner-shell-v2';
+const CACHE = 'kebpro-partner-shell-v3';
 self.addEventListener('install', (event) =>
   event.waitUntil(
     caches
@@ -47,7 +47,7 @@ self.addEventListener('push', (event) => {
   const url =
     typeof data.url === 'string' && data.url.startsWith('/partner/') ? data.url : '/partner/';
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Kebpro', {
+    self.registration.showNotification(data.title || 'Halasi Kebpro', {
       body: data.body || 'Új értesítés érkezett.',
       icon: '/partner/assets/partner-v2-192.png',
       tag: data.id || 'kebpro',

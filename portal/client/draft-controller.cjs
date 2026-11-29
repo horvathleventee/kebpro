@@ -25,8 +25,15 @@ module.exports = __toCommonJS(draft_controller_exports);
 function createDraftController(ctx) {
   let store, ready = false, fingerprint = "";
   function snapshot() {
-    const { cart, note, editing, requestId } = ctx.getState();
-    return { cart, note, orderDate: ctx.chosenDelivery().date, editing, requestId };
+    const { cart, note, editing, requestId, deliveryAddress } = ctx.getState();
+    return {
+      cart,
+      note,
+      orderDate: ctx.chosenDelivery().date,
+      editing,
+      requestId,
+      deliveryAddress
+    };
   }
   function restore() {
     if (ctx.role !== "partner" || ready) return;
@@ -47,7 +54,8 @@ function createDraftController(ctx) {
           note: saved.note,
           orderDate: saved.orderDate,
           editing: saved.editing,
-          requestId: saved.requestId
+          requestId: saved.requestId,
+          deliveryAddress: saved.deliveryAddress || ""
         });
         fingerprint = JSON.stringify(snapshot());
         ctx.toast("Visszat\xF6lt\xF6tt\xFCk a rendel\xE9si piszkozatodat. M\xE9g nincs bek\xFCldve.");

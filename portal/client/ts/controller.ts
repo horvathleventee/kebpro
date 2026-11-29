@@ -82,6 +82,7 @@ type ResponseItem = {
   kind: string;
   items: CartItem[];
   note?: string;
+  address?: string;
   revision?: number;
   canEdit?: boolean;
   requestId?: string;
@@ -92,6 +93,7 @@ type StoreState = {
   data: PortalData;
   cart: CartItem[];
   note: string;
+  deliveryAddress: string;
   requestId: string;
   orderDate: string;
   editing: { id: string; revision: number } | null;
@@ -106,6 +108,7 @@ export function startPortalController(screens: PortalScreens) {
     data: undefined as unknown as PortalData,
     cart: [],
     note: '',
+    deliveryAddress: '',
     requestId: crypto.randomUUID(),
     orderDate: '',
     editing: null,
@@ -141,6 +144,7 @@ export function startPortalController(screens: PortalScreens) {
         note: appState.state.note,
         editing: appState.state.editing,
         requestId: appState.state.requestId,
+        deliveryAddress: appState.state.deliveryAddress,
       }),
       setState: (changes) => {
         if ('cart' in changes) appState.state.cart = changes.cart;
@@ -148,6 +152,8 @@ export function startPortalController(screens: PortalScreens) {
         if ('orderDate' in changes) appState.state.orderDate = changes.orderDate;
         if ('editing' in changes) appState.state.editing = changes.editing;
         if ('requestId' in changes) appState.state.requestId = changes.requestId;
+        if ('deliveryAddress' in changes)
+          appState.state.deliveryAddress = changes.deliveryAddress || '';
       },
       setError: (value) => {
         draftError = value;
@@ -254,6 +260,7 @@ export function startPortalController(screens: PortalScreens) {
       appState.state.cart = [];
       appState.state.note = '';
       appState.state.editing = null;
+      appState.state.deliveryAddress = '';
       appState.state.requestId = crypto.randomUUID();
       render();
     });
@@ -334,6 +341,7 @@ export function startPortalController(screens: PortalScreens) {
     );
   }
   function startEdit(response: ResponseItem) {
+    appState.state.deliveryAddress = response.address || '';
     appState.state.editing = { id: response.id, revision: response.revision || 1 };
     appState.state.orderDate = response.date;
     appState.state.cart = response.items.map((i) => ({ ...i }));
@@ -502,6 +510,7 @@ export function startPortalController(screens: PortalScreens) {
     else startEdit(response);
   }
   function repeatHistoryOrder(id: string) {
+    appState.state.deliveryAddress = '';
     if (currentResponse() || !chosenDelivery().open)
       throw new Error('A következő kiszállításra most nem adhatsz le új rendelést.');
     const old = appState.state.data.history.find((r) => r.id === id);
@@ -536,6 +545,7 @@ export function startPortalController(screens: PortalScreens) {
       });
       appState.state.editing = null;
       appState.state.cart = [];
+      appState.state.deliveryAddress = '';
       appState.state.note = '';
       appState.state.requestId = crypto.randomUUID();
       saveDraft();
@@ -552,6 +562,7 @@ export function startPortalController(screens: PortalScreens) {
       orderDate: appState.state.orderDate,
       editing: appState.state.editing,
       requestId: appState.state.requestId,
+      deliveryAddress: appState.state.deliveryAddress,
     }),
     setState: (changes) => {
       if (changes.cart !== undefined) appState.state.cart = changes.cart;
@@ -559,6 +570,8 @@ export function startPortalController(screens: PortalScreens) {
       if (changes.orderDate !== undefined) appState.state.orderDate = changes.orderDate;
       if (changes.editing !== undefined) appState.state.editing = changes.editing;
       if (changes.requestId !== undefined) appState.state.requestId = changes.requestId;
+      if (changes.deliveryAddress !== undefined)
+        appState.state.deliveryAddress = changes.deliveryAddress;
       if (changes.historyPage !== undefined) historyPage = changes.historyPage;
     },
     render,
@@ -744,7 +757,7 @@ export function startPortalController(screens: PortalScreens) {
         onPromotion: async (values) => {
           await api('promotions', values);
           await load();
-          toast('Általános akció elmentve.');
+          toast('Akció elmentve.');
         },
         onAvailability: async (id, active) => {
           await api('products', { id, active });
@@ -767,6 +780,7 @@ export function startPortalController(screens: PortalScreens) {
       });
     } else if (role === 'staff' && tab === 'notifications') {
       screens.renderScreen('Notifications', document.getElementById('react-app-root')!, {
+        onExtend: openSessionRenewal,
         data: appState.state.data,
         audit: reactAuditEvents(),
         openGroups: [...openAuditGroups],
@@ -783,8 +797,6 @@ export function startPortalController(screens: PortalScreens) {
             toast(error instanceof Error ? error.message : 'A művelet nem sikerült.');
           }
         },
-        onTestPush: (partnerId) => api<{ partners: number }>('test-push', { partnerId }),
-        onTestStatus: () => api('test-push'),
         onStatus: async () => {
           const status = await deviceStatus();
           return status === 'missing' ? 'off' : status;
@@ -817,6 +829,11 @@ export function startPortalController(screens: PortalScreens) {
       });
     } else if (role === 'staff' && tab === 'applications') {
       screens.renderScreen('Applications', document.getElementById('react-app-root')!, {
+        accessActions: staffSettingsActions,
+        onPartnerInvite: async (email) => {
+          await api('partner-invitations', { email });
+          toast('Partnermeghívó elküldve.');
+        },
         data: appState.state.data,
         onError: (error) =>
           toast(error instanceof Error ? error.message : 'A művelet nem sikerült.'),
@@ -876,6 +893,11 @@ export function startPortalController(screens: PortalScreens) {
         onError: (error) =>
           toast(error instanceof Error ? error.message : 'A művelet nem sikerült.'),
         onExtend: openSessionRenewal,
+        onAddress: async (values) => {
+          await api('secondary-address', values);
+          await load();
+          toast('Címek elmentve.');
+        },
         onPhone: async (phone) => {
           await api('contact-phone', { phone });
           await load();
@@ -912,6 +934,7 @@ export function startPortalController(screens: PortalScreens) {
         editing: appState.state.editing,
         actions: orderActions,
         cartRevision: appState.state.requestId,
+        deliveryAddress: appState.state.deliveryAddress,
       });
     } else if (role === 'partner' && tab === 'history') {
       screens.renderScreen('History', document.getElementById('react-app-root')!, {
@@ -1056,7 +1079,7 @@ export function startPortalController(screens: PortalScreens) {
     if (title === 'Ellenőrizd a rendelésed')
       return {
         type: 'review',
-        date: dateLabel(chosenDelivery().date),
+        date: dateLabel(chosenDelivery().date) + (context.name ? ' · ' + context.name : ''),
         lines: appState.state.cart.map(
           (i) =>
             i.name +

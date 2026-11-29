@@ -9,8 +9,8 @@ export function SessionExplanation({ staff = false }: { staff?: boolean }) {
       </summary>
       {staff ? (
         <p>
-          A céges belépés ezen az eszközön 7 napig marad érvényes. A lejárat előtti 2 napban az
-          alkalmazás megnyitásakor felajánljuk az újabb 7 napot. Ez nem küld push értesítést. Más
+          A céges belépés ezen az eszközön 60 napig marad érvényes. A lejárat előtti 5 napban az
+          alkalmazás megnyitásakor felajánljuk az újabb 60 napot. Ez nem küld push értesítést. Más
           eszközöket nem érint, és kijelentkezéskor vagy jelszó-visszaállításkor megszűnhet.
         </p>
       ) : (

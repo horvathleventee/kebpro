@@ -74,10 +74,21 @@ function createOrderActions(ctx) {
       update({ note: value, requestId: newRequest() });
       ctx.saveDraft();
     },
+    address(value) {
+      update({ deliveryAddress: value, requestId: newRequest() });
+      ctx.render();
+    },
     selectDelivery(date, element) {
       if (date === state().orderDate) return;
       const change = () => {
-        update({ orderDate: date, cart: [], note: "", editing: null, requestId: newRequest() });
+        update({
+          orderDate: date,
+          cart: [],
+          note: "",
+          editing: null,
+          deliveryAddress: "",
+          requestId: newRequest()
+        });
         ctx.render();
       };
       const { cart, note, editing, orderDate } = state();
@@ -95,7 +106,7 @@ function createOrderActions(ctx) {
       }
     },
     cancelEdit() {
-      update({ editing: null, cart: [], note: "" });
+      update({ editing: null, cart: [], note: "", deliveryAddress: "" });
       ctx.render();
     },
     remove(index) {
@@ -141,7 +152,7 @@ function createOrderActions(ctx) {
         await ctx.load();
       });
     },
-    review() {
+    review(deliveryAddress, label) {
       try {
         const { data, cart, note } = state(), unavailable = cart.filter((i) => !data.products.some((p) => p.id === i.productId));
         if (unavailable.length)
@@ -153,25 +164,36 @@ function createOrderActions(ctx) {
           throw Error(
             "Az egyik term\xE9khez nincs megadva \xE1r. K\xE9rj\xFCk, fordulj az \xE9rt\xE9kes\xEDt\u0151 koll\xE9g\xE1khoz az \xE1r be\xE1ll\xEDt\xE1s\xE1hoz."
           );
-        ctx.confirm("Ellen\u0151rizd a rendel\xE9sed", async () => {
-          const current = state();
-          update({ historyPage: 1 });
-          const result = await ctx.api("responses", {
-            kind: "order",
-            date: ctx.chosenDelivery().date,
-            items: current.cart,
-            expectedPrices,
-            note: current.note,
-            requestId: current.requestId,
-            responseId: current.editing?.id,
-            revision: current.editing?.revision
-          });
-          update({ cart: [], note: "", editing: null, requestId: newRequest() });
-          ctx.saveDraft();
-          await ctx.load();
-          ctx.navigate("history");
-          ctx.toast("Rendel\xE9s r\xF6gz\xEDtve: " + result.response.id.slice(0, 8).toUpperCase());
-        });
+        ctx.confirm(
+          "Ellen\u0151rizd a rendel\xE9sed",
+          async () => {
+            const current = state();
+            update({ historyPage: 1 });
+            const result = await ctx.api("responses", {
+              kind: "order",
+              date: ctx.chosenDelivery().date,
+              items: current.cart,
+              expectedPrices,
+              deliveryAddress,
+              note: current.note,
+              requestId: current.requestId,
+              responseId: current.editing?.id,
+              revision: current.editing?.revision
+            });
+            update({
+              cart: [],
+              note: "",
+              editing: null,
+              deliveryAddress: "",
+              requestId: newRequest()
+            });
+            ctx.saveDraft();
+            await ctx.load();
+            ctx.navigate("history");
+            ctx.toast("Rendel\xE9s r\xF6gz\xEDtve: " + result.response.id.slice(0, 8).toUpperCase());
+          },
+          { name: label }
+        );
       } catch (error) {
         ctx.toast(error.message);
       }

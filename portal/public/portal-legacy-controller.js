@@ -240,7 +240,7 @@ async function openComplaintExport(id) {
   dialog.innerHTML =
     '<h2 id="export-title">Bejelentés mentése</h2><p>A fájl tartalmazza a bejelentést, a választ és a csatolt képeket. A mentett fájl személyes adatokat is tartalmazhat.</p><div class="dialog-actions"><button type="button" class="button secondary" id="export-close">Vissza a bejelentésekhez</button></div><p class="small muted">A mentést a telefon saját mentési vagy megosztási felületén fejezheted be.</p><p id="export-error" role="alert"></p>';
   const actions = dialog.querySelector('.dialog-actions'),
-    shareData = { files: [file], title: 'Kebpro bejelentés' };
+    shareData = { files: [file], title: 'Halasi Kebpro bejelentés' };
   let canShare = false;
   try {
     canShare = Boolean(navigator.share && navigator.canShare?.(shareData));
@@ -575,6 +575,8 @@ const auditFields = {
   karton: 'karton',
 };
 const auditActions = {
+  'login-denied': 'Elutasított belépés',
+  'login-success': 'Sikeres belépés',
   prices: 'Ár módosítása',
   promotions: 'Akció módosítása',
   products: 'Termék módosítása',
@@ -1138,7 +1140,7 @@ function render() {
         const reg = await registration();
         if (Notification.permission !== 'granted')
           throw Error('Előbb engedélyezd az értesítéseket.');
-        await reg.showNotification('Kebpro · Helyi próba', {
+        await reg.showNotification('Halasi Kebpro · Helyi próba', {
           body: 'Így jelenhet meg a rendelési emlékeztetőd. Ez csak ezen az eszközön indított teszt.',
           icon: '/partner/assets/partner-v2-192.png',
           data: { url: '/partner/' },
@@ -1273,7 +1275,7 @@ function render() {
       news: () =>
         heading(
           'HÍREK ÉS AJÁNLATOK',
-          'Frissen a Kebprótól',
+          'Frissen a Halasi Kebprotól',
           'Akciók, újdonságok és fontos tudnivalók.',
           '<button class="button secondary" data-action="refresh">Frissítés</button>',
         ) +
@@ -1723,7 +1725,7 @@ function openSessionRenewal() {
     '<h2 id="renew-title">Hamarosan lejár a belépésed</h2><p>A belépésed lejárata: <strong>' +
     esc(operationTime(expiresAt)) +
     '</strong>.</p><p>Szeretnél ezen az eszközön a megerősítéstől számított további ' +
-    (role === 'staff' ? 7 : 90) +
+    (role === 'staff' ? 60 : 90) +
     ' napig bejelentkezve maradni?</p>' +
     sessionExplanation() +
     '<p role="alert" id="renew-error"></p><div class="dialog-actions"><button class="button secondary" id="renew-later">Most nem</button><button class="button primary" id="renew-accept">Igen, maradjak bejelentkezve</button></div>';

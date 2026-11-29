@@ -18,15 +18,11 @@ window.KebproReactAuth = {
     if (!admin)
       for (const name of ['termsVersion', 'termsHash', 'privacyVersion', 'privacyHash'])
         legal[name] = (element.querySelector('[name="' + name + '"]') as HTMLInputElement).value;
-    const badge = element.querySelector('.badge')!.textContent || '',
-      footer = element.querySelector('p.small.muted:last-child')!.textContent || '';
     createRoot(element).render(
       <Login
         base={base}
         admin={admin}
         legal={legal}
-        badge={badge}
-        footer={footer}
         registrationSearchDemo={document.body.dataset.registrationSearchDemo === 'true'}
         geoapifySearch={document.body.dataset.geoapifySearch === 'true'}
       />,

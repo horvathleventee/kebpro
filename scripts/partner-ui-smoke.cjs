@@ -24,7 +24,7 @@ const { createPortalApp } = require('../portal/app'),
     let u = s.users.find((x) => x.username === 'uitestpartner');
     u.status = 'approved';
     u.partnerId = 'partner-1';
-    s.products[0].prices = { 'nyars-5': 2000 };
+    s.products[0].prices = { kg: 400 };
   });
   const server = portal.app.listen(0, '127.0.0.1');
   await new Promise((r) => server.on('listening', r));
@@ -100,6 +100,7 @@ const { createPortalApp } = require('../portal/app'),
     const mobile = await admin.locator('.staff-mobile-nav').boundingBox();
     assert.ok(mobile.height < 100, 'mobile navigation too tall: ' + mobile.height);
     await admin.locator('#mobile-more summary').click();
+    await admin.getByRole('button', { name: /Ügyintézés/ }).click();
     await admin.locator('.mobile-more-panel [data-nav=settings]').click();
     assert.equal(await admin.locator('#route-settings').evaluate((e) => e.open), false);
     await admin.locator('#route-settings summary').click();
@@ -108,7 +109,11 @@ const { createPortalApp } = require('../portal/app'),
       .first()
       .locator('[name=name]')
       .fill('Teszt hétfői túra');
-    await admin.locator('#route-settings form').first().locator('button').click();
+    await admin
+      .locator('#route-settings form')
+      .first()
+      .getByRole('button', { name: 'Túra mentése', exact: true })
+      .click();
     await admin.getByText('Túra beállításai elmentve.').waitFor();
     await admin.locator('#route-settings [name=name]').first().waitFor();
     assert.equal(await admin.locator('#route-settings').evaluate((e) => e.open), true);
@@ -122,11 +127,6 @@ const { createPortalApp } = require('../portal/app'),
     await admin.locator('#partner-days-settings summary').click();
     assert.equal(await admin.locator('#partner-days-settings').evaluate((e) => e.open), true);
     await admin.locator('#partner-days-settings summary').click();
-    await admin.locator('#staff-email').fill('newstaff@example.invalid');
-    await admin.locator('#invite-staff button').click();
-    await admin.locator('#confirm-dialog[open]').waitFor();
-    assert.match(await admin.locator('#confirm-content').innerText(), /newstaff@example.invalid/);
-    await admin.locator('#cancel-confirm').click();
     const accountButton = admin
       .locator('#react-staff-settings-root [data-action=account-status]')
       .first();
@@ -136,13 +136,10 @@ const { createPortalApp } = require('../portal/app'),
     assert.match(await admin.locator('#confirm-content').innerText(), new RegExp(accountName));
     await admin.locator('#cancel-confirm').click();
 
-    await admin.locator('#mobile-more summary').click();
-    assert.equal(await admin.locator('#mobile-more').evaluate((e) => e.open), true);
-    await admin.locator('.mobile-more-panel [data-nav=products]').click();
+    await admin.locator('.staff-mobile-nav [data-nav=products]').click();
     assert.equal(await admin.locator('#mobile-more').evaluate((e) => e.open), false);
     await admin.locator('#price-product-search').fill('gyros');
-    await admin.locator('#mobile-more summary').click();
-    await admin.locator('.mobile-more-panel [data-nav=news]').click();
+    await admin.locator('.staff-mobile-nav [data-nav=news]').click();
     await admin.locator('#react-staff-news-root').waitFor();
     await admin.locator('#news-title').fill('Próbahír React');
     await admin.locator('#news-body').fill('Üzenet teszteléshez');
@@ -182,7 +179,10 @@ const { createPortalApp } = require('../portal/app'),
       await partner.locator('#push-later').click();
     await partner.locator('[data-nav=news]').click();
     await partner.locator('#react-news-root h1').waitFor();
-    assert.match(await partner.locator('#react-news-root').innerText(), /Frissen a Kebprótól/);
+    assert.match(
+      await partner.locator('#react-news-root').innerText(),
+      /Frissen a Halasi Kebprotól/,
+    );
     await partner.locator('.news-card').filter({ hasText: 'Próbahír React' }).waitFor();
     await partner.locator('#react-news-root [data-action=refresh]').click();
     await partner.locator('#react-news-root h1').waitFor();
@@ -226,7 +226,11 @@ const { createPortalApp } = require('../portal/app'),
     await partner.locator('#submit-confirm').click();
     await partner.getByText('Rendelési lista mentve.').waitFor();
     await partner.locator('[data-action=remove-item]').click();
-    await partner.locator('#react-order-root details summary').first().click();
+    await partner
+      .locator('#react-order-root details')
+      .filter({ has: partner.locator('[data-action=load-template]') })
+      .locator('summary')
+      .click();
     await partner.locator('[data-action=load-template]').first().click();
     await partner.getByText(/Lista betöltve/).waitFor();
     assert.equal(await partner.locator('[data-cart-quantity]').inputValue(), '1');
@@ -277,6 +281,10 @@ const { createPortalApp } = require('../portal/app'),
     await admin.reload();
     await admin.locator('.staff-mobile-nav [data-nav=dashboard]').click();
     await admin.locator('#react-dashboard-root [data-action=archive-order]').first().click();
+    await admin
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Archiválás', exact: true })
+      .click();
     await admin.getByText('Rendelés archiválva. Az Archívumból visszaállítható.').waitFor();
     await admin.locator('[data-action=order-view][data-view=archived]').click();
     await admin.locator('#react-dashboard-root [data-action=restore-order]').first().click();
@@ -284,13 +292,14 @@ const { createPortalApp } = require('../portal/app'),
     await admin.reload();
     await admin.locator('#mobile-more-count').waitFor({ state: 'visible' });
     assert.equal(await admin.locator('#mobile-more-count').innerText(), '2');
-    await admin.locator('.staff-mobile-nav [data-nav=calls]').click();
+    await admin.locator('[data-action=todo-calls]').click();
     await admin.locator('[data-action=calls-mode][data-mode=manual]').click();
     const filters = admin.locator('#filters label');
     const firstBox = await filters.nth(0).boundingBox(),
       secondBox = await filters.nth(1).boundingBox();
     assert.ok(secondBox.y >= firstBox.y + firstBox.height, 'mobile filters overlap');
     await admin.locator('#mobile-more summary').click();
+    await admin.getByRole('button', { name: /Ügyintézés/ }).click();
     await admin.locator('.mobile-more-panel [data-nav=complaints]').click();
     await admin.getByText('Teszt: hiányzó áru').waitFor();
     await admin.locator('.complaint-photo').first().waitFor();
@@ -363,13 +372,13 @@ const { createPortalApp } = require('../portal/app'),
     await admin.locator('#mobile-more summary').click();
     await admin.locator('main#content').click({ position: { x: 5, y: 5 } });
     assert.equal(await admin.locator('#mobile-more').evaluate((e) => e.open), false);
-    await admin.locator('.staff-mobile-nav [data-nav=packing]').click();
+    await admin.locator('.staff-mobile-nav [data-nav=dashboard]').click();
+    await admin.locator('[href="#packing"]:visible').first().click();
     await admin.getByRole('heading', { name: 'Termékek összesen' }).waitFor();
     await admin.locator('.packing-summary').getByText('1 rendelés').waitFor();
     assert.equal(await admin.locator('#react-packing-root').count(), 1);
     await admin.screenshot({ path: 'output/ui-smoke-mobile-packing.png', fullPage: true });
-    await admin.locator('#mobile-more summary').click();
-    await admin.locator('.mobile-more-panel [data-nav=products]').click();
+    await admin.locator('.staff-mobile-nav [data-nav=products]').click();
     await admin.locator('#price-partner-filter').selectOption('partner-1');
     await admin
       .locator('[data-price-product]')
@@ -416,14 +425,13 @@ const { createPortalApp } = require('../portal/app'),
     await productCard.locator('[data-promotion-product] input[value=discount]').check();
     await productCard.locator('[data-promotion-product] input[name=value]').first().fill('200');
     await productCard.getByRole('button', { name: 'Akció mentése' }).click();
-    await admin.getByText('Általános akció elmentve.').waitFor();
+    await productCard.getByText('Akció elmentve.', { exact: true }).waitFor();
     await admin
       .locator('[data-price-card]')
       .first()
       .getByRole('button', { name: 'Akció megszüntetése' })
       .click();
-    await admin.locator('#submit-confirm').click();
-    await admin.getByText('Akció megszüntetve.').waitFor();
+    await productCard.getByText('Akció megszüntetve.').waitFor();
     assert.equal(
       await admin.locator('[data-price-card]').first().locator('.promotion-active').count(),
       0,
@@ -432,8 +440,14 @@ const { createPortalApp } = require('../portal/app'),
     await partner.locator('[data-nav=history]').click();
     assert.match(await partner.locator('.history-items').first().innerText(), /2[\s\u00a0]?000/);
     await admin.locator('#mobile-more summary').click();
+    await admin.getByRole('button', { name: /Ügyintézés/ }).click();
     await admin.locator('.mobile-more-panel [data-nav=applications]').click();
     await admin.locator('#react-applications-root').waitFor();
+    await admin.locator('#staff-email').fill('newstaff@example.invalid');
+    await admin.locator('#invite-staff button').click();
+    await admin.locator('#confirm-dialog[open]').waitFor();
+    assert.match(await admin.locator('#confirm-content').innerText(), /newstaff@example.invalid/);
+    await admin.locator('#cancel-confirm').click();
     const application = admin
       .locator('#react-applications-root section.card')
       .filter({ hasText: 'Próba Kft' })
@@ -463,6 +477,7 @@ const { createPortalApp } = require('../portal/app'),
     });
     await admin.reload();
     await admin.locator('#mobile-more summary').click();
+    await admin.getByRole('button', { name: /Ügyintézés/ }).click();
     await admin.locator('.mobile-more-panel [data-nav=notifications]').click();
     await admin.locator('[data-audit-group]').first().waitFor();
     assert.equal(await admin.locator('[data-audit-group]').count(), 20);

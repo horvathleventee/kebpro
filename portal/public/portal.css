@@ -3266,6 +3266,11 @@ body[data-role='partner'] .report-shortcut {
 .partner-settings-grid .stack > .section-gap {
   margin-top: 0;
 }
+@media (min-width: 761px) and (max-width: 1100px) {
+  .partner-settings-grid {
+    grid-template-columns: 1fr;
+  }
+}
 .partner-section-label {
   display: block;
   margin-bottom: 7px;
@@ -3755,6 +3760,22 @@ body[data-role='partner'] .report-shortcut {
 .fleet-refresh span {
   font-size: 1.2em;
   margin-right: 4px;
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .fleet-overview {
+    flex-wrap: wrap;
+    gap: 18px;
+  }
+  .fleet-overview > div {
+    min-width: 0;
+    flex: 1 1 160px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+  .fleet-overview .fleet-refresh {
+    margin-left: 0;
+  }
 }
 .fleet-card {
   border: 1px solid #e2ebe6;
@@ -4737,3 +4758,7 @@ body[data-role='staff'] .settings-reference {
   text-align: left;
 }
 .mobile-menu-group span[aria-hidden] { margin-left: auto; }
+
+.pricing-size-row { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem 1rem; padding:.55rem 0; border-bottom:1px solid #ddd; }
+.pricing-size-row .check-line { margin:0; }
+.pricing-size-row small { flex-basis:100%; }

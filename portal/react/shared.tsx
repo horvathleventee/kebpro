@@ -52,14 +52,16 @@ function OrderProgress({
   if (order.kind !== 'order') return null;
   const descriptions: Record<string, string> = {
     received:
-      'A rendel\xE9sed be\xE9rkezett. A Kebpro munkat\xE1rsainak feldolgoz\xE1s\xE1ra v\xE1r.',
+      'A rendel\xE9sed be\xE9rkezett. A Halasi Kebpro munkat\xE1rsainak feldolgoz\xE1s\xE1ra v\xE1r.',
     archived:
-      'A Kebpro feldolgozta \xE9s archiv\xE1lta a rendel\xE9sedet. Ez \xF6nmag\xE1ban nem jelenti, hogy m\xE1r kisz\xE1ll\xEDtott\xE1k.',
+      'A Halasi Kebpro feldolgozta \xE9s archiv\xE1lta a rendel\xE9sedet. Ez \xF6nmag\xE1ban nem jelenti, hogy m\xE1r kisz\xE1ll\xEDtott\xE1k.',
   };
   return (
     <div className="order-progress">
       <Badge status={order.status} />
-      <p>{descriptions[order.status] || 'A rendel\xE9s \xE1llapot\xE1t a Kebpro friss\xEDti.'}</p>
+      <p>
+        {descriptions[order.status] || 'A rendel\xE9s \xE1llapot\xE1t a Halasi Kebpro friss\xEDti.'}
+      </p>
       <p className="small muted">
         {order.statusUpdatedAt
           ? '\xC1llapot friss\xEDtve: '
@@ -184,7 +186,7 @@ function PartnerComplaints({
               {c.reply ? (
                 <>
                   <p className="section-gap">
-                    <strong>Kebpro válasza:</strong>
+                    <strong>Halasi Kebpro válasza:</strong>
                   </p>
                   <p className="complaint-message">{c.reply}</p>
                 </>
@@ -275,10 +277,10 @@ function SessionSettings({
       </p>
       {session.canExtend ? (
         <button className="button primary" data-action="extend-session" onClick={onExtend}>
-          Belépés hosszabbítása {staff ? 7 : 90} napra
+          Belépés hosszabbítása {staff ? 60 : 90} napra
         </button>
       ) : (
-        <p>A hosszabbítás a lejárat előtti {staff ? 2 : 7} napban válik elérhetővé.</p>
+        <p>A hosszabbítás a lejárat előtti {staff ? 5 : 7} napban válik elérhetővé.</p>
       )}
       <SessionExplanation staff={staff} />
     </section>

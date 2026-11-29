@@ -182,7 +182,7 @@ function review(state, input, now = new Date()) {
     user.partnerId = partner.id;
   }
   user.status = input.status;
-  user.reviewedAt = new Date().toISOString();
+  user.reviewedAt = now.toISOString();
   if (input.status === 'approved')
     return { email: user.email, username: user.username, company: user.company };
 }

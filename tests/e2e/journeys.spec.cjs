@@ -52,7 +52,7 @@ test.beforeAll(async () => {
     const user = state.users.find((item) => item.username === 'e2epartner');
     user.status = 'approved';
     user.partnerId = 'partner-1';
-    state.products[0].prices = { 'nyars-5': 2000 };
+    state.products[0].prices = { kg: 400 };
   });
   portalServer = await listen(portal.app);
   portalOrigin = origin(portalServer);
@@ -125,6 +125,10 @@ test('partner places an order and admin archives it', async ({ browser }) => {
     await admin.locator('.staff-mobile-nav [data-nav=dashboard]').click();
     await expect(admin.locator('#react-dashboard-root')).toContainText('E2E rendelés');
     await admin.locator('#react-dashboard-root [data-action=archive-order]').first().click();
+    await admin
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Archiválás', exact: true })
+      .click();
     await expect(
       admin.getByText('Rendelés archiválva. Az Archívumból visszaállítható.'),
     ).toBeVisible();

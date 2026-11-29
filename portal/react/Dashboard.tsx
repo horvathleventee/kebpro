@@ -118,8 +118,8 @@ function Dashboard({
               ☎
             </span>
             <span>
-              <span className="todo-label">Ma válaszra várunk</span>
-              <strong>{t.missing || 0}</strong>
+              <span className="todo-label">Kit hívjunk?</span>
+              <strong>{t.missing || 0}</strong> partner válaszára várunk
             </span>
           </button>
           <a className="card todo-card" href="#applications">
@@ -149,6 +149,9 @@ function Dashboard({
         </p>
       )}
       <Heading eyebrow="RENDELÉSEK" title="Rendelések" description="" />
+      <a className="button secondary" href="#packing">
+        Összekészítés
+      </a>
       <div className="order-tabs two-tabs" aria-label="Rendelési kategóriák">
         {(
           [

@@ -2,8 +2,8 @@ const { assert } = require('./domain');
 const DAY = 86400000,
   DURATION = 90 * DAY,
   WARNING = 7 * DAY;
-const STAFF_DURATION = 7 * DAY,
-  STAFF_WARNING = 2 * DAY;
+const STAFF_DURATION = 60 * DAY,
+  STAFF_WARNING = 5 * DAY;
 function info(session, now = Date.now()) {
   const warning = session.role === 'staff' ? STAFF_WARNING : WARNING;
   return {

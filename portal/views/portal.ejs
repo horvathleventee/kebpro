@@ -3,20 +3,19 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#10243f"><meta name="csrf-token" content="<%= csrf %>">
-  <title>Kebpro · <%= role === 'staff' ? 'Céges kezelőfelület' : 'Partnerfelület' %></title>
-  <meta name="apple-mobile-web-app-title" content="Kebpro <%= role === 'staff' ? 'Admin' : 'Partner' %>"><link rel="apple-touch-icon" sizes="180x180" href="<%= role === 'staff' ? '/partner-admin' : '/partner' %>/apple-touch-icon.png?v=3"><link rel="manifest" href="<%= role === 'staff' ? '/partner-admin' : '/partner' %>/manifest.webmanifest"><link rel="icon" type="image/png" href="/partner/assets/<%= role === 'staff' ? 'admin' : 'partner' %>-v2-192.png">
+  <title>Halasi Kebpro · <%= role === 'staff' ? 'Céges kezelőfelület' : 'Partnerfelület' %></title>
+  <meta name="apple-mobile-web-app-title" content="Halasi Kebpro <%= role === 'staff' ? 'Admin' : 'Partner' %>"><link rel="apple-touch-icon" sizes="180x180" href="<%= role === 'staff' ? '/partner-admin' : '/partner' %>/apple-touch-icon.png?v=3"><link rel="manifest" href="<%= role === 'staff' ? '/partner-admin' : '/partner' %>/manifest.webmanifest"><link rel="icon" type="image/png" href="/partner/assets/<%= role === 'staff' ? 'admin' : 'partner' %>-v2-192.png">
   <link rel="stylesheet" href="/partner/assets/maplibre.css"><link rel="stylesheet" href="/partner/assets/portal.css?v=loading-1"><script src="/partner/assets/drafts.js" defer></script><script src="/partner/assets/react-screens.js?v=staff-readable-3" defer></script><script src="/partner/assets/portal.js" defer></script><script src="/partner/assets/install.js" defer></script><script src="/partner/assets/legal-dialog.js" defer></script>
 </head>
 <body data-role="<%= role %>" data-geoapify-search="<%= geoapifySearch ? 'true' : 'false' %>">
   <aside class="sidebar">
-    <a class="brand" href="<%= role === 'staff' ? '/partner-admin/' : '/partner/' %>"><img src="/partner/logo.png" alt="Kebpro" width="130" height="60"></a>
+    <a class="brand" href="<%= role === 'staff' ? '/partner-admin/' : '/partner/' %>"><img src="/partner/logo.png" alt="Halasi Kebpro" width="130" height="60"></a>
     <span class="sidebar-label"><%= role === 'staff' ? 'CÉGES KEZELŐFELÜLET' : 'PARTNERFELÜLET' %></span>
     <nav class="<%= role === 'staff' ? 'staff-desktop-nav' : 'partner-nav' %>" aria-label="Főmenü">
     <% if (role === 'staff') { %>
       <a href="#dashboard" data-nav="dashboard"><span aria-hidden="true">▦</span> Túrák és rendelések</a>
-      <a href="#packing" data-nav="packing"><span aria-hidden="true">☷</span> Összekészítés</a>
+      <a href="#products" data-nav="products"><span aria-hidden="true">☷</span> Árbeállítás</a>
       <a href="#complaints" data-nav="complaints"><span aria-hidden="true">✉</span> Bejelentések</a>
-      <a href="#products" data-nav="products"><span aria-hidden="true">▤</span> Termékek</a>
       <a href="#calls" data-nav="calls"><span aria-hidden="true">☎</span> Kit hívjunk?</a>
       <a href="#news" data-nav="news"><span aria-hidden="true">▤</span> Hírek és akciók</a>
       <a href="#settings" data-nav="settings"><span aria-hidden="true">⚙</span> Túrák és partnerek</a>
@@ -34,14 +33,12 @@
     <% if (role === 'staff') { %>
     <nav class="staff-mobile-nav" aria-label="Mobil főmenü">
       <a href="#dashboard" data-nav="dashboard"><span aria-hidden="true">▦</span>Rendelések</a>
-      <a href="#packing" data-nav="packing"><span aria-hidden="true">☷</span>Összekészítés</a>
-      <a href="#calls" data-nav="calls"><span aria-hidden="true">☎</span>Kit hívjunk?</a>
+      <a href="#products" data-nav="products"><span aria-hidden="true">☷</span>Árbeállítás</a>
+      <a href="#news" data-nav="news"><span aria-hidden="true">▤</span>Hírek és akciók</a>
       <details id="mobile-more">
         <summary aria-label="További menüpontok"><span aria-hidden="true">•••</span><span>Továbbiak</span><span id="mobile-more-count" class="mobile-count" hidden></span></summary>
         <div class="mobile-more-panel" aria-label="További menüpontok">
           <a href="#complaints" data-nav="complaints"><span aria-hidden="true">✉</span> Bejelentések <span id="mobile-complaints-count" class="mobile-item-count" hidden></span></a>
-          <a href="#products" data-nav="products"><span aria-hidden="true">▤</span> Termékek és árak</a>
-          <a href="#news" data-nav="news"><span aria-hidden="true">▤</span> Hírek és akciók</a>
           <a href="#settings" data-nav="settings"><span aria-hidden="true">⚙</span> Túrák és partnerek</a>
           <a href="#applications" data-nav="applications"><span aria-hidden="true">✓</span> Regisztrációk <span id="mobile-applications-count" class="mobile-item-count" hidden></span></a>
           <a href="#notifications" data-nav="notifications"><span aria-hidden="true">◉</span> Értesítési napló</a>
@@ -52,8 +49,7 @@
     <div class="sidebar-footer"><span class="live-dot"></span> Halasi Kebpro Kft.<br><small>Partneri kapcsolatok, egyszerűbben.</small></div>
   </aside>
   <div class="app-shell">
-    <header class="topbar"><span id="identity"><%= role === 'staff' ? 'Kebpro munkatárs' : 'Partner betöltése…' %></span><div class="top-actions"><button class="button text-button" data-install-help>Telepítési segítség</button><button class="button text-button" id="install-app" hidden>Telepítés</button><button class="button text-button" id="logout">Kijelentkezés</button></div></header>
-    <div class="demo-banner"><strong><%= portalStaging ? 'Tesztkörnyezet' : 'Helyi bemutató' %></strong><span><%= portalStaging ? 'Csak tesztadatokat használj.' : 'Mintapartnerek · nem éles rendelések' %></span></div>
+    <header class="topbar"><span id="identity"><%= role === 'staff' ? 'Halasi Kebpro munkatárs' : 'Partner betöltése…' %></span><div class="top-actions"><button class="button text-button" data-install-help>Telepítési segítség</button><button class="button text-button" id="install-app" hidden>Telepítés</button><button class="button text-button" id="logout">Kijelentkezés</button></div></header>
     <p id="sync-status" class="sync-status" role="status">Kapcsolódás…</p><main id="content" tabindex="-1"><div class="portal-loading" role="status" aria-label="Betöltés folyamatban"><img src="/partner/logo.png" alt="" width="130" height="60"><span class="portal-loading-spinner" aria-hidden="true"></span></div></main>
     <% if (role === 'partner') { %><div class="legal-links" data-legal-links><a href="/partner/legal/terms/<%= terms.version %>" target="_blank" rel="noopener">Használati feltételek</a><a href="/partner/legal/privacy/<%= privacy.version %>" target="_blank" rel="noopener">Adatkezelési tájékoztató</a></div><% } %>
     <p class="app-footer">Halasi Kebpro Kft. · Az időpontok magyarországi idő szerint értendők.</p>

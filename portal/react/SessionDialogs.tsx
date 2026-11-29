@@ -130,7 +130,7 @@ export function SessionRenewal({
         .
       </p>
       <p>
-        Szeretnél ezen az eszközön a megerősítéstől számított további {staff ? 7 : 90} napig
+        Szeretnél ezen az eszközön a megerősítéstől számított további {staff ? 60 : 90} napig
         bejelentkezve maradni?
       </p>
       <SessionExplanation staff={staff} />

@@ -189,12 +189,12 @@ test(
       assert.equal(history.responses.length, 0);
       let complaintId;
       await first.change((s) => {
-        domain.updatePrice(s, { productId: s.products[0].id, unit: 'nyars-5', price: 1900 });
+        domain.updatePrice(s, { productId: s.products[0].id, unit: 'kg', price: 380 });
         domain.updatePrice(s, {
           productId: s.products[0].id,
-          unit: 'nyars-5',
+          unit: 'kg',
           partnerId: 'paging',
-          price: 1200,
+          price: 240,
         });
         complaintId = domain.submitComplaint(s, 'paging', {
           orderId: '000',

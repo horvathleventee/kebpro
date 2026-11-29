@@ -7,6 +7,7 @@ interface Draft {
   orderDate: string;
   editing: Editing;
   requestId: string;
+  deliveryAddress?: string;
 }
 interface DraftResponse {
   requestId?: string;
@@ -27,6 +28,7 @@ interface DraftContext {
     note: string;
     editing: Editing;
     requestId: string;
+    deliveryAddress?: string;
   };
   setState(changes: Draft): void;
   setError(message: string): void;
@@ -39,8 +41,15 @@ export function createDraftController(ctx: DraftContext) {
     ready = false,
     fingerprint = '';
   function snapshot() {
-    const { cart, note, editing, requestId } = ctx.getState();
-    return { cart, note, orderDate: ctx.chosenDelivery().date, editing, requestId };
+    const { cart, note, editing, requestId, deliveryAddress } = ctx.getState();
+    return {
+      cart,
+      note,
+      orderDate: ctx.chosenDelivery().date,
+      editing,
+      requestId,
+      deliveryAddress,
+    };
   }
   function restore() {
     if (ctx.role !== 'partner' || ready) return;
@@ -64,6 +73,7 @@ export function createDraftController(ctx: DraftContext) {
           orderDate: saved.orderDate,
           editing: saved.editing,
           requestId: saved.requestId,
+          deliveryAddress: saved.deliveryAddress || '',
         });
         fingerprint = JSON.stringify(snapshot());
         ctx.toast('Visszatöltöttük a rendelési piszkozatodat. Még nincs beküldve.');

@@ -1,7 +1,7 @@
 const OFFLINE = '/partner/assets/offline.html',
   UNAVAILABLE = '/partner/assets/unavailable.html',
   STYLE = '/partner/assets/offline.css',
-  CACHE = 'kebpro-admin-shell-v2';
+  CACHE = 'kebpro-admin-shell-v3';
 self.addEventListener('install', (event) =>
   event.waitUntil(
     caches
@@ -49,7 +49,7 @@ self.addEventListener('push', (event) => {
       ? data.url
       : '/partner-admin/';
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Kebpro Admin', {
+    self.registration.showNotification(data.title || 'Halasi Kebpro Admin', {
       body: data.body || 'Új rendelés érkezett.',
       icon: '/partner/assets/admin-v2-192.png',
       tag: data.id || 'kebpro-admin',

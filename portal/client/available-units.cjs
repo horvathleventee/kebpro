@@ -24,9 +24,7 @@ __export(available_units_exports, {
 module.exports = __toCommonJS(available_units_exports);
 
 // portal/client/ts/order-assessment.ts
-var spitSizes = [5, 10, 15, 20, 30, 40, 50, 60];
 var isSpit = (id) => ["product-1", "product-2", "product-3"].includes(id);
-var spitPriceKey = (weight) => `nyars-${weight}`;
 
 // portal/client/ts/available-units.ts
 var catalogUnits = {
@@ -68,9 +66,9 @@ var catalogUnits = {
   "Pita tasak nylon": "csomag"
 };
 function availableUnits(product) {
+  if (isSpit(product.id)) return ["kg"];
   if (Array.isArray(product.availablePriceUnits) && product.availablePriceUnits.length)
     return product.availablePriceUnits;
-  if (isSpit(product.id)) return spitSizes.map(spitPriceKey);
   const unit = product.orderUnit || catalogUnits[product.name];
   return unit ? [unit] : [];
 }

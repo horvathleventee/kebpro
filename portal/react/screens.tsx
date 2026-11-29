@@ -35,7 +35,9 @@ let root: Root | null = null,
   draftRoot: Root | null = null,
   draftElement: HTMLElement | null = null;
 const viewStore = createViewStore();
+import { DeveloperOperations } from './DeveloperOperations';
 const screenComponents = {
+  DeveloperOperations: { component: DeveloperOperations, name: 'developer-operations' },
   StaffSettings: { component: StaffSettings, name: 'staff-settings' },
   Products: { component: Products, name: 'products' },
   Notifications: { component: Notifications, name: 'notifications' },

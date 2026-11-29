@@ -26,6 +26,14 @@ function snapshot(state, now = new Date()) {
     }))
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   return {
+    retention: { lastRun: state.retention?.lastRun, deleted: state.retention?.deleted },
+    operations: {
+      lastTick: operations.lastTick,
+      backupAt: operations.backupAt,
+      pushMode: operations.pushMode || state.pushMode,
+      lastError: operations.lastError,
+    },
+    allPartners: (state.partners || []).map(({ id, name }) => ({ id, name })),
     checkedAt: now.toISOString(),
     database: 'healthy',
     worker: operations.lastError ? 'warning' : ageStatus(operations.lastTick, 180000),

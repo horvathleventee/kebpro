@@ -2,9 +2,9 @@ function registrationEmail(account) {
   // Explicit allowlist: never spread the registration request or stored user into an email.
   return {
     to: account.email,
-    subject: 'Kebpro · Regisztráció visszaigazolása',
+    subject: 'Halasi Kebpro · Regisztráció visszaigazolása',
     text: [
-      'Köszönjük a regisztrációdat a Kebpro partnerfelületére!',
+      'Köszönjük a regisztrációdat a Halasi Kebpro partnerfelületére!',
       '',
       'A regisztrációd során az alábbi adatokat rögzítettük:',
       'Cég / üzlet neve: ' + account.company,
@@ -15,9 +15,9 @@ function registrationEmail(account) {
       'Felhasználónév: ' + account.username,
       '',
       'Állapot: céges jóváhagyásra vár.',
-      'A rendelési felületet a Kebpro munkatársainak jóváhagyása után használhatod. Ez a levél a regisztráció rögzítését igazolja, nem a hozzáférés jóváhagyását.',
+      'A rendelési felületet a Halasi Kebpro munkatársainak jóváhagyása után használhatod. Ez a levél a regisztráció rögzítését igazolja, nem a hozzáférés jóváhagyását.',
       '',
-      'Ha valamelyik adat hibás, vagy nem te kezdeményezted a regisztrációt, keresd a Kebpro munkatársait.',
+      'Ha valamelyik adat hibás, vagy nem te kezdeményezted a regisztrációt, keresd a Halasi Kebpro munkatársait.',
       '',
       'Üdvözlettel:',
       'Halasi Kebpro Kft.',
@@ -27,7 +27,7 @@ function registrationEmail(account) {
 function approvalEmail(account, origin) {
   return {
     to: account.email,
-    subject: 'Kebpro · Partnerregisztráció jóváhagyva',
+    subject: 'Halasi Kebpro · Partnerregisztráció jóváhagyva',
     text: [
       'Szia!',
       '',

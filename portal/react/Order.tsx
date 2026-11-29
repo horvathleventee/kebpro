@@ -29,19 +29,56 @@ interface Delivery {
 }
 interface OrderProps {
   data: {
+    address: string;
+    addressName?: string;
+    secondaryName?: string;
+    secondaryAddress?: string;
+    secondaryVerified?: boolean;
     products: Product[];
     deliveryOptions: Delivery[];
     templates: { id: string; name: string; items: Item[] }[];
   };
   next: Delivery;
-  response: { status: string; id: string; canEdit?: boolean } | null;
+  response: {
+    status: string;
+    id: string;
+    canEdit?: boolean;
+    address?: string;
+    addressName?: string;
+  } | null;
   cart: Item[];
   note: string;
   editing: { id: string; revision: number } | null;
   actions: ReturnType<typeof createOrderActions>;
   cartRevision: string;
+  deliveryAddress?: string;
 }
-function Order({ data, next, response, cart, note, editing, actions, cartRevision }: OrderProps) {
+function Order({
+  data,
+  next,
+  response,
+  cart,
+  note,
+  editing,
+  actions,
+  cartRevision,
+  deliveryAddress,
+}: OrderProps) {
+  const savedAddress = editing && response?.address;
+  const secondAvailable = data.secondaryVerified || savedAddress === data.secondaryAddress;
+  const destination = deliveryAddress || savedAddress || data.address;
+  const second = destination === data.secondaryAddress;
+  const historical = destination !== data.address && !second;
+  const canUseDestination =
+    destination === data.address || destination === savedAddress || (second && secondAvailable);
+  const destinationLabel =
+    (historical
+      ? response?.addressName || 'Korábbi cím'
+      : second
+        ? data.secondaryName
+        : data.addressName || 'Alapértelmezett cím') +
+    ' · ' +
+    destination;
   const [noteValue, setNoteValue] = React.useState(note);
   const [, setCartVersion] = React.useState(0);
   const [selectedProduct, setSelectedProduct] = React.useState<Product | null>(null);
@@ -54,6 +91,42 @@ function Order({ data, next, response, cart, note, editing, actions, cartRevisio
   return (
     <>
       <section className="card delivery-picker" aria-labelledby="delivery-picker-title">
+        <label>
+          Szállítási cím
+          <select
+            value={historical ? 'saved' : second ? 'secondary' : 'primary'}
+            onChange={(e) =>
+              actions.address(
+                e.target.value === 'primary'
+                  ? data.address
+                  : e.target.value === 'secondary'
+                    ? data.secondaryAddress!
+                    : destination,
+              )
+            }
+          >
+            <option value="primary">
+              {data.addressName || 'Alapértelmezett cím'} · {data.address}
+            </option>
+            {data.secondaryAddress && (
+              <option value="secondary" disabled={!secondAvailable}>
+                {data.secondaryName} · {data.secondaryAddress}
+                {!secondAvailable && ' · Jóváhagyásra vár'}
+              </option>
+            )}
+            {historical && (
+              <option value="saved" disabled={!canUseDestination}>
+                {response?.addressName || 'Korábbi cím'} · {destination}
+              </option>
+            )}
+          </select>
+        </label>
+        {!canUseDestination && (
+          <p role="alert" className="notice warning">
+            A piszkozat szállítási címe megváltozott vagy jóváhagyásra vár. Válassz használható
+            címet.
+          </p>
+        )}
         <h2 id="delivery-picker-title">Kiszállítás időpontja</h2>
         <div className="delivery-selected">
           <div>
@@ -136,7 +209,7 @@ function Order({ data, next, response, cart, note, editing, actions, cartRevisio
         </section>
       ) : !next.open ? (
         <div className="notice warning">
-          A rendelési határidő lejárt. Módosítás vagy új rendelés miatt keresd a Kebpro
+          A rendelési határidő lejárt. Módosítás vagy új rendelés miatt keresd a Halasi Kebpro
           munkatársait.
         </div>
       ) : (
@@ -311,6 +384,9 @@ function Order({ data, next, response, cart, note, editing, actions, cartRevisio
                     </label>
                     <span>{item.spitWeight ? 'nyárs' : item.unit}</span>
                     <span data-line-price={index}>
+                      {item.spitWeight && price(item) != null && (
+                        <>{money(price(item)! / item.spitWeight)} / kg · </>
+                      )}
                       {money(price(item))} / {item.spitWeight ? 'nyárs' : item.unit} ·{' '}
                       {money(line(item))}
                     </span>
@@ -372,9 +448,9 @@ function Order({ data, next, response, cart, note, editing, actions, cartRevisio
                 data-action="review"
                 onClick={(event) => {
                   event.stopPropagation();
-                  actions.review();
+                  actions.review(destination, destinationLabel);
                 }}
-                disabled={!cart.length}
+                disabled={!cart.length || !canUseDestination}
               >
                 Rendelés áttekintése →
               </button>

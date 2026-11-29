@@ -116,18 +116,15 @@ const assert = require('node:assert/strict');
       },
       { partnerId: partner.id, routeId: route.id },
     );
-    await page.goto(origin + '/partner-admin/#tracking');
-    const ensureTrackingOpen = async () => {
-      const details = page.locator('details.tracking-settings');
-      await details.waitFor();
-      if (!(await details.evaluate((element) => element.open)))
-        await details.locator(':scope > summary').click();
-    };
-    await ensureTrackingOpen();
+    await page.goto(origin + '/partner-admin/#delivery-planning');
     const assignment = page.locator('.tracking-assignment');
     await assignment.getByLabel('Nap', { exact: true }).fill('2026-11-18');
-    await assignment.locator('select').nth(0).selectOption(route.id);
-    await assignment.locator('select').nth(1).selectOption('fleet:mock');
+    await assignment
+      .locator('.tracking-tour')
+      .filter({ hasText: route.name })
+      .getByRole('button', { name: /Jármű (hozzárendelése|módosítása)/ })
+      .click();
+    await assignment.locator('.tour-editor select').selectOption('fleet:mock');
     await assignment.getByRole('button', { name: 'Hozzárendelés mentése' }).click();
     await page.getByText('A módosítást elmentettük.').waitFor();
     assert.ok(
@@ -147,11 +144,14 @@ const assert = require('node:assert/strict');
       .getByText(/járműbeosztás/)
       .waitFor();
     await page.locator('#confirm-dialog button#cancel-confirm').click();
-    await page.goto(origin + '/partner-admin/#tracking');
-    await ensureTrackingOpen();
+    await page.goto(origin + '/partner-admin/#delivery-planning');
     await assignment.getByLabel('Nap', { exact: true }).fill('2026-11-18');
-    await assignment.locator('select').nth(0).selectOption(route.id);
-    await assignment.locator('select').nth(1).selectOption('remove');
+    await assignment
+      .locator('.tracking-tour')
+      .filter({ hasText: route.name })
+      .getByRole('button', { name: /Jármű (hozzárendelése|módosítása)/ })
+      .click();
+    await assignment.locator('.tour-editor select').selectOption('remove');
     await assignment.getByRole('button', { name: 'Hozzárendelés mentése' }).click();
     await page.getByText('A módosítást elmentettük.').waitFor();
     await page.goto(origin + '/partner-admin/#settings');

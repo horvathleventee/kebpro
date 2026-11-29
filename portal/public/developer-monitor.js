@@ -127,6 +127,24 @@
     result.append(top, element('h3', name), element('p', detail, 'card-detail'));
     return result;
   }
+  async function testPush(partnerId) {
+    const options = { cache: 'no-store' };
+    if (partnerId)
+      Object.assign(options, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-csrf-token': document.querySelector('meta[name="csrf-token"]').content,
+        },
+        body: JSON.stringify({ partnerId }),
+      });
+    const response = await fetch('/partner-admin/api/test-push', options);
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw Error(body.error || 'A kérés sikertelen.');
+    }
+    return response.json();
+  }
   async function refresh() {
     get('refresh').disabled = true;
     try {
@@ -150,6 +168,27 @@
           '◉',
         ),
       );
+      window.KebproReactScreens.renderScreen('DeveloperOperations', get('developer-operations'), {
+        data,
+        onAccount: async (id, status) => {
+          const result = await fetch('/partner-admin/api/developer/accounts', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-csrf-token': document.querySelector('meta[name="csrf-token"]').content,
+            },
+            body: JSON.stringify({ id, status }),
+          });
+          if (!result.ok)
+            throw Error(
+              (await result.json().catch(() => ({}))).error ||
+                'A hozzáférés módosítása sikertelen.',
+            );
+          await refresh();
+        },
+        onTestPush: testPush,
+        onTestStatus: () => testPush(),
+      });
       messages = data.messages;
       history();
     } catch (error) {
@@ -164,6 +203,36 @@
       get('refresh').disabled = false;
     }
   }
+  get('restart-warning').addEventListener('click', async (event) => {
+    if (
+      !window.confirm(
+        'Elküldöd az ötperces újraindítási figyelmeztetést minden feliratkozott partnernek és adminnak?',
+      )
+    )
+      return;
+    const button = event.currentTarget;
+    button.disabled = true;
+    const status = get('restart-result');
+    status.textContent = 'Küldés előkészítése…';
+    try {
+      const response = await fetch('/partner-admin/api/developer/restart-warning', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-csrf-token': document.querySelector('meta[name="csrf-token"]').content,
+        },
+        body: '{}',
+      });
+      const data = await response.json();
+      if (!response.ok) throw Error(data.error || 'A küldés sikertelen.');
+      status.textContent = `${data.recipients} címzett figyelmeztetése küldésre vár.`;
+      await refresh();
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
   get('refresh').addEventListener('click', refresh);
   get('filter').addEventListener('input', history);
   refresh();

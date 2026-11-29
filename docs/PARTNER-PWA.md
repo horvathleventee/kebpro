@@ -34,7 +34,7 @@ Ez a változtatás normál weboldal-telepítéskor nem publikál partnerbelépő
 8. A vevői híroldalon megjelenik a közlemény. Az értesítési naplóban csak azokhoz
    készül hírről bejegyzés, akik a beállításoknál kérték azt.
 
-A kiszállítás előtti 14:00 után az adott rendelés már zárt.
+A kiszállítás előtti 12:00 után az adott rendelés már zárt.
 A próbához válassz egy másik, későbbi túrájú partnert, vagy a céges felületen
 állítsd át egy még nem válaszoló mintapartner túrabeosztását.
 A tesztelésből megmaradt mintarendelés és a kifejezetten mintaakcióként megjelölt hír
@@ -59,7 +59,7 @@ csak a helyi adatbázisban található.
 
 ## Emlékeztető és push – pontos állapot
 
-Alapbeállítás: kiszállítás előtt egy nappal 09:00 emlékeztető, 14:00 rendelési zárás,
+Alapbeállítás: kiszállítás előtt egy nappal 09:00 emlékeztető, 12:00 rendelési zárás,
 Europe/Budapest időzónában. A nyári/téli időszámítást a futtatókörnyezet kezeli.
 
 Az önálló helyi folyamat percenként ellenőrzi az emlékeztetőket. Az admin

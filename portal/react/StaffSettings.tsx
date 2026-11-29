@@ -128,22 +128,14 @@ function StaffSettings({
   onDaysOpen,
 }: SettingsProps) {
   const days = [
-      'Vas\xE1rnap',
-      'H\xE9tf\u0151',
-      'Kedd',
-      'Szerda',
-      'Cs\xFCt\xF6rt\xF6k',
-      'P\xE9ntek',
-      'Szombat',
-    ],
-    labels: Record<string, string> = {
-      pending: 'Elfogad\xE1sra v\xE1r',
-      sending: 'K\xFCld\xE9s folyamatban',
-      accepted: 'Elfogadva',
-      expired: 'Lej\xE1rt',
-      revoked: 'Visszavonva',
-      failed: 'Sikertelen k\xFCld\xE9s',
-    };
+    'Vas\xE1rnap',
+    'H\xE9tf\u0151',
+    'Kedd',
+    'Szerda',
+    'Cs\xFCt\xF6rt\xF6k',
+    'P\xE9ntek',
+    'Szombat',
+  ];
   const [expandedLists, setExpandedLists] = React.useState(expanded),
     [busy, setBusy] = React.useState(false),
     pending = React.useRef(false);
@@ -225,13 +217,13 @@ function StaffSettings({
               ◷
             </span>
             <span>
-              <strong>14:00</strong>Rendelési határidő
+              <strong>12:00</strong>Rendelési határidő
             </span>
           </div>
         </div>
         <p className="settings-deadline">
-          A határidő általában a kiszállítás előtti nap 14:00; a szokásos hétfői kiszállításnál
-          péntek. Az egyszeri áthelyezés határideje az új kiszállítás előtti nap 14:00. Emlékeztetők
+          A határidő általában a kiszállítás előtti nap 12:00; a szokásos hétfői kiszállításnál
+          péntek. Az egyszeri áthelyezés határideje az új kiszállítás előtti nap 12:00. Emlékeztetők
           a határidő előtti este 17:00-kor és a határidő napján 10:00-kor.
         </p>
       </details>
@@ -244,9 +236,6 @@ function StaffSettings({
         </button>
         <button type="button" onClick={() => jumpTo('partner-days-settings')}>
           Partnernapok
-        </button>
-        <button type="button" onClick={() => jumpTo('staff-invitations')}>
-          Munkatársak
         </button>
         <button type="button" onClick={() => jumpTo('account-access')}>
           Hozzáférések
@@ -331,7 +320,7 @@ function StaffSettings({
                   </div>
                 </fieldset>
                 <input type="hidden" name="reminder" value={r.reminder || '10:00'} />
-                <input type="hidden" name="cutoff" value={r.cutoff || '14:00'} />
+                <input type="hidden" name="cutoff" value={'12:00'} />
                 <button className="button primary" disabled={busy}>
                   Túra mentése
                 </button>
@@ -378,7 +367,7 @@ function StaffSettings({
                   </div>
                 </fieldset>
                 <input type="hidden" name="reminder" value="10:00" />
-                <input type="hidden" name="cutoff" value="14:00" />
+                <input type="hidden" name="cutoff" value="12:00" />
                 <button className="button primary" disabled={busy}>
                   Új túra létrehozása
                 </button>
@@ -399,7 +388,7 @@ function StaffSettings({
           </span>
         </summary>
         <p className="muted">
-          A heti menetrend megmarad. Az új határidő az új kiszállítás előtti nap 14:00, az
+          A heti menetrend megmarad. Az új határidő az új kiszállítás előtti nap 12:00, az
           emlékeztetők ehhez igazodnak.
         </p>
         <p className="small muted">
@@ -512,83 +501,6 @@ function StaffSettings({
           <p>Meghívók és hozzáférések kezelése.</p>
         </div>
       </div>
-      <section id="staff-invitations" className="card section-gap settings-access-card">
-        <div className="settings-card-heading">
-          <span className="settings-summary-icon" aria-hidden="true">
-            ✉
-          </span>
-          <div>
-            <h2>Céges munkatársak meghívása</h2>
-            <p>Új munkatárs hozzáadása és meglévő meghívók követése.</p>
-          </div>
-        </div>
-        <p className="muted">
-          A meghívott teljes céges hozzáférést kap: rendeléseket, partnereket, híreket és
-          meghívásokat kezelhet.
-        </p>
-        <form id="invite-staff" className="section-gap">
-          <label htmlFor="staff-email">Munkatárs e-mail-címe</label>
-          <input
-            id="staff-email"
-            name="email"
-            type="email"
-            required
-            maxLength={254}
-            autoComplete="off"
-          />
-          <p className="small muted">
-            24 óráig érvényes linket kap, ahol saját felhasználónevet és legalább 8 karakteres
-            jelszót állíthat be.
-          </p>
-          <button className="button primary" disabled={busy}>
-            Meghívó küldése e-mailben
-          </button>
-        </form>
-        <h3 className="section-gap">Céges fiókok</h3>
-        <LimitedList
-          items={data.staffAccounts}
-          listKey="staff-accounts"
-          label={(u) => u.username}
-          expanded={expandedLists}
-          onToggle={toggle}
-          renderItem={(u) => (
-            <p className="settings-account-row" key={u.id}>
-              <strong>{u.username}</strong> · {u.email || 'Nincs e-mail-c\xEDm'}{' '}
-              <span className="badge gray">
-                {u.emailVerified ? 'E-mail igazolva' : 'K\xFCl\xF6n l\xE9trehozott fi\xF3k'}
-              </span>
-            </p>
-          )}
-        />
-        <h3 className="section-gap">Meghívások</h3>
-        <div className="stack">
-          {data.invitations.length ? (
-            data.invitations.map((i) => (
-              <div className="total-line" key={i.id}>
-                <div>
-                  <strong>{i.email}</strong>
-                  <p>
-                    {labels[i.status]} · Lejárat:{' '}
-                    {new Date(i.expires).toLocaleString('hu-HU', { timeZone: 'Europe/Budapest' })}
-                  </p>
-                </div>
-                {['pending', 'sending'].includes(i.status) && (
-                  <button
-                    className="button secondary"
-                    data-action="revoke-invitation"
-                    data-id={i.id}
-                    onClick={() => actions.revoke(i.id)}
-                  >
-                    Visszavonás
-                  </button>
-                )}
-              </div>
-            ))
-          ) : (
-            <p className="muted">Még nincs meghívás.</p>
-          )}
-        </div>
-      </section>
       <section id="account-access" className="card section-gap settings-access-card">
         <div className="settings-card-heading">
           <span className="settings-summary-icon" aria-hidden="true">
@@ -636,8 +548,111 @@ function StaffSettings({
           />
         </div>
       </section>
-      <SessionSettings session={data.loginSession} staff onExtend={actions.extend} />
     </div>
   );
 }
 export { StaffSettings };
+
+export function CompanyAccess({
+  data,
+  actions,
+}: {
+  data: Pick<StaffData, 'staffAccounts' | 'invitations'>;
+  actions: SettingsProps['actions'];
+}) {
+  const [expandedLists, setExpanded] = React.useState<string[]>([]);
+  const toggle = (key: string) =>
+    setExpanded((keys) => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]));
+  const labels: Record<string, string> = {
+    pending: 'Elfogad\xE1sra v\xE1r',
+    sending: 'K\xFCld\xE9s folyamatban',
+    accepted: 'Elfogadva',
+    expired: 'Lej\xE1rt',
+    revoked: 'Visszavonva',
+    failed: 'Sikertelen k\xFCld\xE9s',
+  };
+  return (
+    <section id="staff-invitations" className="card section-gap settings-access-card">
+      <div className="settings-card-heading">
+        <span className="settings-summary-icon" aria-hidden="true">
+          ✉
+        </span>
+        <div>
+          <h2>Céges munkatársak meghívása</h2>
+          <p>Új munkatárs hozzáadása és meglévő meghívók követése.</p>
+        </div>
+      </div>
+      <p className="muted">
+        A meghívott teljes céges hozzáférést kap: rendeléseket, partnereket, híreket és meghívásokat
+        kezelhet.
+      </p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          actions.invite(String(new FormData(e.currentTarget).get('email')));
+        }}
+        id="invite-staff"
+        className="section-gap"
+      >
+        <label htmlFor="staff-email">Munkatárs e-mail-címe</label>
+        <input
+          id="staff-email"
+          name="email"
+          type="email"
+          required
+          maxLength={254}
+          autoComplete="off"
+        />
+        <p className="small muted">
+          24 óráig érvényes linket kap, ahol saját felhasználónevet és legalább 8 karakteres jelszót
+          állíthat be.
+        </p>
+        <button className="button primary">Meghívó küldése e-mailben</button>
+      </form>
+      <h3 className="section-gap">Céges fiókok</h3>
+      <LimitedList
+        items={data.staffAccounts}
+        listKey="staff-accounts"
+        label={(u) => u.username}
+        expanded={expandedLists}
+        onToggle={toggle}
+        renderItem={(u) => (
+          <p className="settings-account-row" key={u.id}>
+            <strong>{u.username}</strong> · {u.email || 'Nincs e-mail-c\xEDm'}{' '}
+            <span className="badge gray">
+              {u.emailVerified ? 'E-mail igazolva' : 'K\xFCl\xF6n l\xE9trehozott fi\xF3k'}
+            </span>
+          </p>
+        )}
+      />
+      <h3 className="section-gap">Meghívások</h3>
+      <div className="stack">
+        {data.invitations.length ? (
+          data.invitations.map((i) => (
+            <div className="total-line" key={i.id}>
+              <div>
+                <strong>{i.email}</strong>
+                <p>
+                  {labels[i.status]} · Lejárat:{' '}
+                  {new Date(i.expires).toLocaleString('hu-HU', { timeZone: 'Europe/Budapest' })}
+                </p>
+              </div>
+              {['pending', 'sending'].includes(i.status) && (
+                <button
+                  className="button secondary"
+                  data-action="revoke-invitation"
+                  data-id={i.id}
+                  onClick={() => actions.revoke(i.id)}
+                >
+                  Visszavonás
+                </button>
+              )}
+            </div>
+          ))
+        ) : (
+          <p className="muted">Még nincs meghívás.</p>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -1,3 +1,4 @@
+import { isSpit } from '../client/ts/order-assessment';
 import { availableUnits } from '../client/ts/available-units';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Heading, money } from './shared';
@@ -17,6 +18,7 @@ interface Partner {
   id: string;
   name: string;
   prices?: Record<string, PriceMap>;
+  promotions?: Record<string, Product['promotions']>;
 }
 interface ProductActions {
   onPrice(values: {
@@ -28,6 +30,9 @@ interface ProductActions {
   onPromotion(values: {
     productId: string;
     unit: Unit;
+    units?: Unit[];
+    partnerId?: string | null;
+    perKg?: boolean;
     kind: string;
     value: number;
   }): Promise<unknown>;
@@ -69,10 +74,25 @@ function ProductCard({
   const units = availableUnits(product);
   const [unit, setUnit] = useState<Unit | undefined>(units[0]);
   const activeUnit = unit && units.includes(unit) ? unit : units[0];
-  const override = activeUnit && chosen ? chosen.prices?.[product.id]?.[activeUnit] : undefined;
-  const base = activeUnit ? (product.prices?.[activeUnit] ?? null) : null;
-  const effectiveBase = override ?? base;
-  const existing = activeUnit ? product.promotions?.[activeUnit] : undefined;
+  const factor = (u: Unit) => (u.startsWith('nyars-') ? Number(u.slice(6)) : 1);
+  const priceUnit = (u: Unit) => (u.startsWith('nyars-') ? 'kg' : u);
+  const normal = (u: Unit) => {
+    const stored = chosen?.prices?.[product.id]?.[u] ?? product.prices?.[u];
+    return stored == null ? null : stored / factor(u);
+  };
+  const rule = (u: Unit) =>
+    chosen?.promotions?.[product.id]?.[u] ??
+    (chosen?.prices?.[product.id]?.[u] == null ? product.promotions?.[u] : undefined);
+  const override = activeUnit ? chosen?.prices?.[product.id]?.[activeUnit] : undefined;
+  const base = activeUnit ? normal(activeUnit) : null;
+  const effectiveBase = base;
+  const storedRule = activeUnit && rule(activeUnit);
+  const existing =
+    storedRule && activeUnit
+      ? { ...storedRule, value: storedRule.value / factor(activeUnit) }
+      : undefined;
+  const [selection, setSelection] = useState<Unit[]>(activeUnit ? [activeUnit] : []);
+  const selected = selection;
   const [mobileEditor, setMobileEditor] = useState<'price' | 'promotion' | null>(null);
   const [price, setPrice] = useState('');
   const [kind, setKind] = useState('discount');
@@ -84,7 +104,7 @@ function ProductCard({
   const [promoMessage, setPromoMessage] = useState('');
   const pending = useRef(false);
   const snapshot = () => {
-    setPrice(inputValue(chosen ? (override ?? base) : base));
+    setPrice(inputValue(base));
     setKind(existing?.kind || 'discount');
     setPromotion(inputValue(existing?.value));
     setPriceDirty(false);
@@ -93,7 +113,7 @@ function ProductCard({
     setPromoMessage('');
   };
   useEffect(() => {
-    if (!priceDirty) setPrice(inputValue(chosen ? (override ?? base) : base));
+    if (!priceDirty) setPrice(inputValue(base));
   }, [activeUnit, chosen?.id, override, base, priceDirty]);
   useEffect(() => {
     if (!promoDirty) {
@@ -134,7 +154,7 @@ function ProductCard({
           productId: product.id,
           partnerId: chosen?.id || null,
           unit: activeUnit,
-          price: parsed,
+          price: parsed * factor(activeUnit),
         }),
       setPriceMessage,
       'Ár elmentve.',
@@ -144,14 +164,27 @@ function ProductCard({
   };
   const savePromotion = async () => {
     const parsed = parseMoney(promotion);
+    if (!selected.length) {
+      setPromoMessage('Jelölj ki legalább egy méretet.');
+      return false;
+    }
     if (!activeUnit || parsed === null) {
       setPromoMessage('Adj meg 0 és 100 000 000 közötti egész forintot.');
       return false;
     }
     const ok = await operation(
-      () => onPromotion({ productId: product.id, unit: activeUnit, kind, value: parsed }),
+      () =>
+        onPromotion({
+          productId: product.id,
+          unit: activeUnit,
+          units: selected,
+          perKg: true,
+          partnerId: chosen?.id,
+          kind,
+          value: parsed,
+        }),
       setPromoMessage,
-      'Akció elmentve; minden partnerre érvényes.',
+      'Akció elmentve.',
     );
     if (ok) setPromoDirty(false);
     return ok;
@@ -222,27 +255,72 @@ function ProductCard({
           {product.active ? 'Rendelés szüneteltetése' : 'Újra rendelhető'}
         </button>
       </div>
-      {units.length > 1 ? (
-        <div className="pricing-units" role="group" aria-label={product.name + ' mérete'}>
-          {units.map((u) => (
-            <button
-              type="button"
-              key={u}
-              className={'button ' + (u === activeUnit ? 'primary' : 'secondary')}
-              aria-pressed={u === activeUnit}
-              disabled={busy}
-              onClick={() => {
-                if (u !== activeUnit) change([product.id], () => setUnit(u));
-              }}
-            >
-              {unitLabel(u)}
-            </button>
-          ))}
-        </div>
+      {isSpit(product.id) ? (
+        <p className="pricing-context">Közös kilóár és akció minden nyársméretre (5–60 kg).</p>
       ) : (
-        <p className="small muted">
-          Rendelési egység: <strong>{unitLabel(activeUnit)}</strong>
-        </p>
+        <fieldset>
+          <legend>Méretek a közös akcióhoz</legend>
+          {units.map((u) => {
+            const regular = normal(u);
+            const promo = rule(u);
+            const current =
+              regular == null
+                ? null
+                : !promo
+                  ? regular
+                  : promo.kind === 'fixed'
+                    ? promo.value / factor(u)
+                    : Math.max(0, regular - promo.value / factor(u));
+            const next =
+              parsedPromo == null || regular == null
+                ? null
+                : kind === 'fixed'
+                  ? parsedPromo
+                  : regular - parsedPromo;
+            return (
+              <div className="pricing-size-row" key={u}>
+                <label className="check-line">
+                  <input
+                    type="checkbox"
+                    disabled={busy}
+                    checked={selection.includes(u)}
+                    onChange={(e) =>
+                      setSelection(
+                        e.target.checked ? [...selection, u] : selection.filter((v) => v !== u),
+                      )
+                    }
+                  />{' '}
+                  {unitLabel(u)}
+                </label>
+                <span>
+                  {money(regular)} / {priceUnit(u)} {promo && <> · Akciós ár: {money(current)}</>}
+                </span>
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    change([product.id], () => {
+                      setUnit(u);
+                      setMobileEditor('price');
+                      requestAnimationFrame(() =>
+                        document.getElementById('price-value-' + product.id)?.focus(),
+                      );
+                    })
+                  }
+                >
+                  Ár szerkesztése
+                </button>
+                {selected.includes(u) && next != null && (
+                  <small>
+                    {money(current)} → {money(next)} / {priceUnit(u)}{' '}
+                    {promo && '(meglévő akció cseréje)'} {next < 0 && 'Túl nagy kedvezmény'}
+                  </small>
+                )}
+              </div>
+            );
+          })}
+        </fieldset>
       )}
       <div className="pricing-saved-summary" aria-live="polite">
         <p>
@@ -251,7 +329,7 @@ function ProductCard({
           </strong>{' '}
           {effectiveBase == null
             ? 'Nincs beállított ár'
-            : money(effectiveBase) + ' / ' + unitLabel(activeUnit)}
+            : money(effectiveBase) + ' / ' + priceUnit(activeUnit)}
         </p>
         {existing && (
           <p>
@@ -262,7 +340,7 @@ function ProductCard({
             {' · '}
             {savedEffective == null
               ? 'Nincs beállított ár, a termék nem rendelhető'
-              : 'Végső ár: ' + money(savedEffective) + ' / ' + unitLabel(activeUnit)}
+              : 'Végső ár: ' + money(savedEffective) + ' / ' + priceUnit(activeUnit)}
           </p>
         )}
       </div>
@@ -305,10 +383,10 @@ function ProductCard({
           >
             <p className="small muted">
               {chosen ? (override != null ? 'Egyedi partnerár' : 'Örökölt alapár') : 'Alapár'}:{' '}
-              {money(effectiveBase)} / {unitLabel(activeUnit)}
+              {money(effectiveBase)} / {priceUnit(activeUnit)}
             </p>
             <label htmlFor={'price-value-' + product.id}>
-              Nettó ár (Ft / {unitLabel(activeUnit)})
+              Nettó ár (Ft / {priceUnit(activeUnit)})
             </label>
             <input
               id={'price-value-' + product.id}
@@ -389,7 +467,9 @@ function ProductCard({
               <span>Akció beállítása</span>
               <span aria-hidden="true">{mobileEditor === 'promotion' ? '−' : '+'}</span>
             </button>
-            <p>Minden partnerre azonnal érvényes · {unitLabel(activeUnit)}</p>
+            <p>
+              {chosen?.name || 'Alapárak'} · {selected.map(unitLabel).join(', ')}
+            </p>
           </div>
           <div
             id={'promotion-editor-' + product.id}
@@ -431,7 +511,7 @@ function ProductCard({
               </label>
             </fieldset>
             <label htmlFor={'promo-value-' + product.id}>
-              {kind === 'discount' ? 'Levonás' : 'Akciós ár'} (Ft / {unitLabel(activeUnit)})
+              {kind === 'discount' ? 'Levonás' : 'Akciós ár'} (Ft / {priceUnit(activeUnit)})
             </label>
             <input
               id={'promo-value-' + product.id}
@@ -457,7 +537,7 @@ function ProductCard({
               ) : (
                 <>
                   Előnézet: {money(effectiveBase)} → <strong>{money(preview)}</strong> /{' '}
-                  {unitLabel(activeUnit)}
+                  {priceUnit(activeUnit)}
                 </>
               )}
             </p>
@@ -465,12 +545,28 @@ function ProductCard({
               <button className="button primary" disabled={busy}>
                 Akció mentése
               </button>
-              {existing && (
+              {selected.some((u) =>
+                chosen ? chosen.promotions?.[product.id]?.[u] : product.promotions?.[u],
+              ) && (
                 <button
                   type="button"
                   className="button text-button"
                   disabled={busy}
-                  onClick={() => change([product.id], () => onRemove(product, activeUnit))}
+                  onClick={() =>
+                    void operation(
+                      () =>
+                        onPromotion({
+                          productId: product.id,
+                          unit: activeUnit,
+                          units: selected,
+                          partnerId: chosen?.id,
+                          kind: 'none',
+                          value: 0,
+                        }),
+                      setPromoMessage,
+                      'Akció megszüntetve.',
+                    )
+                  }
                 >
                   Akció megszüntetése
                 </button>
@@ -548,12 +644,12 @@ export function Products({
     <>
       <Heading
         eyebrow="TERMÉKEK"
-        title="Rendelhető termékek és árak"
+        title="Árbeállítás"
         description="Nettó árak rendelési egységenként. A korábbi rendelések ára nem változik."
       />
       <p className="notice warning">
-        Hiányzó ár esetén a partner nem adhatja le a rendelést. Az akciók minden partnerre
-        érvényesek.
+        Hiányzó ár esetén a partner nem adhatja le a rendelést. Az egyedi partnerár elsőbbséget
+        élvez az általános akcióval szemben.
       </p>
       <div className="card price-search section-gap">
         <label>
@@ -608,7 +704,7 @@ export function Products({
       </p>
       <div className="stack section-gap pricing-products">
         {data.products.map((product) => (
-          <div key={product.id} hidden={!match(product.name, productQuery)}>
+          <div key={product.id + pricePartner} hidden={!match(product.name, productQuery)}>
             <ProductCard
               product={product}
               chosen={chosen}

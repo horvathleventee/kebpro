@@ -1,0 +1,22 @@
+{
+  "id": "/partner-admin/developer-monitor",
+  "start_url": "/partner-admin/developer-monitor",
+  "scope": "/partner-admin/",
+  "name": "Kebpro fejlesztői felület",
+  "short_name": "Kebpro Dev",
+  "display": "standalone",
+  "theme_color": "#0d1c30",
+  "background_color": "#0d1c30",
+  "icons": [
+    {
+      "src": "/partner/assets/developer-gyros-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/partner/assets/developer-gyros-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

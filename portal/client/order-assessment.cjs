@@ -55,8 +55,8 @@ function assessOrder(items) {
 }
 function assessmentMessage(status) {
   if (status === "below")
-    return "A rendelt mennyis\xE9g v\xE1rhat\xF3an nem elegend\u0151 a kisz\xE1ll\xEDt\xE1shoz. Rendel\xE9sedet elk\xFCldheted, de el\u0151fordulhat, hogy a Kebpro munkat\xE1rsa telefonon felkeres egyeztet\xE9s c\xE9lj\xE1b\xF3l.";
+    return "A rendelt mennyis\xE9g v\xE1rhat\xF3an nem elegend\u0151 a kisz\xE1ll\xEDt\xE1shoz. Rendel\xE9sedet elk\xFCldheted, de el\u0151fordulhat, hogy a Halasi Kebpro munkat\xE1rsa telefonon felkeres egyeztet\xE9s c\xE9lj\xE1b\xF3l.";
   if (status === "unknown")
-    return "A rendelt mennyis\xE9g ellen\u0151rz\xE9st ig\xE9nyel. Rendel\xE9sedet elk\xFCldheted, de el\u0151fordulhat, hogy a Kebpro munkat\xE1rsa telefonon felkeres egyeztet\xE9s c\xE9lj\xE1b\xF3l.";
+    return "A rendelt mennyis\xE9g ellen\u0151rz\xE9st ig\xE9nyel. Rendel\xE9sedet elk\xFCldheted, de el\u0151fordulhat, hogy a Halasi Kebpro munkat\xE1rsa telefonon felkeres egyeztet\xE9s c\xE9lj\xE1b\xF3l.";
   return "";
 }

@@ -35,7 +35,7 @@ const { createPortalApp } = require('../portal/app'),
       headless: true,
     });
     for (const [role, username, days] of [
-      ['partner-admin', 'admin', 7],
+      ['partner-admin', 'admin', 60],
       ['partner', 'sessionpartner', 90],
     ]) {
       const context = await browser.newContext(),
@@ -56,7 +56,7 @@ const { createPortalApp } = require('../portal/app'),
       )
         await page.locator('#push-later').click();
       const user = (await portal.store.read()).users.find((u) => u.username === username),
-        warning = days === 7 ? 1 : 6;
+        warning = days === 60 ? 4 : 6;
       await portal.store.change((s) => {
         const session = s.sessions.find((x) => x.userId === user.id);
         session.expires = Date.now() + warning * 86400000;
@@ -72,7 +72,7 @@ const { createPortalApp } = require('../portal/app'),
       assert.deepEqual(errors, []);
       await context.close();
     }
-    console.log('React session renewal: partner 90 days and admin 7 days passed');
+    console.log('React session renewal: partner 90 days and admin 60 days passed');
   } finally {
     if (browser) await browser.close();
     await new Promise((r) => server.close(r));

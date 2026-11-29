@@ -2,6 +2,7 @@
 .env
 data/*.sqlite
 npm-debug.log*
+debug.log
 .DS_Store
 .vscode/
 public/uploads/

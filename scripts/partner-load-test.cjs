@@ -51,7 +51,7 @@ async function main() {
     });
     await portal.ready;
     await portal.store.change((s) => {
-      s.products[0].prices = { ...(s.products[0].prices || {}), 'nyars-5': 2000 };
+      s.products[0].prices = { ...(s.products[0].prices || {}), kg: 400 };
     });
     server = https.createServer(tls, portal.app);
     await new Promise((resolve, reject) => {
@@ -115,7 +115,7 @@ async function main() {
     assert.equal(adminLogin.status, 200);
     assert.match(adminLogin.headers['set-cookie'][0], /; Secure/);
     assert.match(adminLogin.headers['set-cookie'][0], /HttpOnly/);
-    assert.match(adminLogin.headers['set-cookie'][0], /SameSite=Strict/);
+    assert.match(adminLogin.headers['set-cookie'][0], /SameSite=Lax/);
     const adminCookie = adminLogin.headers['set-cookie'][0].split(';')[0];
     const adminPage = await request('/partner-admin/', { cookie: adminCookie }),
       adminCsrf = adminPage.raw.match(/name="csrf-token" content="([^"]+)"/)[1];

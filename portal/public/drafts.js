@@ -18,6 +18,11 @@
           typeof d.requestId !== 'string'
         )
           throw Error('Invalid draft');
+        if (
+          d.deliveryAddress !== undefined &&
+          (typeof d.deliveryAddress !== 'string' || d.deliveryAddress.length > 250)
+        )
+          throw Error('Invalid draft address');
         for (const i of d.cart)
           if (
             typeof i.productId !== 'string' ||

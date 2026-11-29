@@ -109,3 +109,72 @@ test('developer username grants access only to the configured approved staff acc
     await store.close();
   }
 });
+
+test('restart warning queues both portals, suppresses duplicates and expires after five minutes', async () => {
+  const { createPortalApp } = require('../portal/app');
+  const { dispatchNotifications } = require('../portal/notifications');
+  let clock = new Date();
+  const now = () => clock;
+  const credentials = { username: 'admin', password: 'test-admin-password' };
+  const { app, store, ready } = createPortalApp({
+    filename: ':memory:',
+    developerUsername: 'admin',
+    adminCredentials: credentials,
+    now,
+  });
+  await ready;
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.on('listening', resolve));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  try {
+    const headers = { 'Content-Type': 'application/json', Origin: base };
+    const login = await fetch(base + '/partner-admin/api/login', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(credentials),
+    });
+    headers.Cookie = login.headers.get('set-cookie').split(';')[0];
+    await store.change((s) => {
+      headers['x-csrf-token'] = s.sessions[0].csrf;
+      s.pushMode = 'live';
+      s.users.push({ id: 'buyer', role: 'partner', partnerId: 'shop', status: 'approved' });
+      for (const owner of [{ staffUserId: s.users[0].id }, { partnerId: 'shop' }])
+        s.subscriptions.push({
+          ...owner,
+          createdAt: clock.toISOString(),
+          endpoint: 'https://web.push.apple.com/' + Object.values(owner)[0],
+          keys: { auth: 'a'.repeat(22), p256dh: 'a'.repeat(87) },
+        });
+    });
+    const warn = () =>
+      fetch(base + '/partner-admin/api/developer/restart-warning', {
+        method: 'POST',
+        headers,
+        body: '{}',
+      });
+    assert.deepEqual(await (await warn()).json(), { recipients: 2 });
+    assert.equal((await warn()).status, 409);
+    const urls = [];
+    const dispatch = () =>
+      dispatchNotifications(store, {
+        dryRun: false,
+        subject: 'mailto:test@example.com',
+        now,
+        send: async (_, payload, options) => {
+          assert.equal(options.TTL, 300);
+          urls.push(JSON.parse(payload).url);
+        },
+      });
+    await dispatch();
+    assert.deepEqual(urls.sort(), ['/partner-admin/', '/partner/']);
+    clock = new Date(+clock + 300000);
+    assert.equal((await warn()).status, 200);
+    clock = new Date(+clock + 300000);
+    await dispatch();
+    assert.equal(urls.length, 2);
+    assert.equal((await store.read()).outbox.filter((m) => m.status === 'cancelled').length, 2);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    await store.close();
+  }
+});

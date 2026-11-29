@@ -52,7 +52,7 @@ function createAlerts({
       try {
         await sendEmail({
           to: recipient,
-          subject: 'Kebpro · ' + (recover ? 'Helyreállt: ' : 'Hibajelzés: ') + labels[code],
+          subject: 'Halasi Kebpro · ' + (recover ? 'Helyreállt: ' : 'Hibajelzés: ') + labels[code],
           text:
             (recover
               ? 'A következő ellenőrzés ismét sikeres: '

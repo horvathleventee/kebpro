@@ -14,7 +14,7 @@ function migrateDailyRoutes(state, now = new Date()) {
     days: [day],
     fixedDay: day,
     reminder: '09:00',
-    cutoff: '14:00',
+    cutoff: '12:00',
   }));
   state.routes.forEach((r) => {
     r.name =
@@ -62,4 +62,33 @@ function migrateChickenVariants(state) {
       state.products.push({ ...variant, active: true, orderUnit: 'karton' });
   }
 }
-module.exports = { migrateDailyRoutes, migrateChickenVariants, migrateContactPhones };
+function migrateSpitRates(state) {
+  const { isSpit, spitSizes, spitPriceKey } = require('./client/order-assessment.cjs');
+  function convert(prices, promotions) {
+    if (prices && prices.kg == null) {
+      const size = spitSizes.find((n) => prices[spitPriceKey(n)] != null);
+      if (size) prices.kg = prices[spitPriceKey(size)] / size;
+    }
+    if (!promotions || promotions.kg) return;
+    const rules = spitSizes.map((n) => {
+      const rule = promotions[spitPriceKey(n)];
+      return rule && { kind: rule.kind, value: rule.value / n };
+    });
+    const first = rules[0];
+    if (first && rules.every((r) => r?.kind === first.kind && r.value === first.value))
+      promotions.kg = first;
+  }
+  for (const product of state.products.filter((p) => isSpit(p.id))) {
+    if (product.sharedSpitPricing) continue;
+    convert(product.prices, product.promotions);
+    for (const partner of state.partners)
+      convert(partner.prices?.[product.id], partner.promotions?.[product.id]);
+    product.sharedSpitPricing = true;
+  }
+}
+module.exports = {
+  migrateSpitRates,
+  migrateDailyRoutes,
+  migrateChickenVariants,
+  migrateContactPhones,
+};

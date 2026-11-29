@@ -1,4 +1,4 @@
-import { isSpit, spitSizes, spitPriceKey } from './order-assessment';
+import { isSpit } from './order-assessment';
 import type { PriceUnit } from './types';
 
 const catalogUnits: Record<string, PriceUnit> = {
@@ -46,9 +46,9 @@ export function availableUnits(product: {
   orderUnit?: PriceUnit | null;
   availablePriceUnits?: PriceUnit[];
 }): PriceUnit[] {
+  if (isSpit(product.id)) return ['kg'];
   if (Array.isArray(product.availablePriceUnits) && product.availablePriceUnits.length)
     return product.availablePriceUnits;
-  if (isSpit(product.id)) return spitSizes.map(spitPriceKey);
   const unit = product.orderUnit || catalogUnits[product.name];
   return unit ? [unit] : [];
 }

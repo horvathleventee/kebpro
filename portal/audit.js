@@ -4,7 +4,7 @@ const context = new AsyncLocalStorage();
 const fields = {
   products: ['name', 'active', 'prices', 'promotions'],
   routes: ['name', 'days', 'reminder', 'cutoff', 'reschedules', 'trackingRadiusKm', 'archivedAt'],
-  partners: ['name', 'address', 'routeId', 'routeIds', 'prices'],
+  partners: ['name', 'address', 'routeId', 'routeIds', 'prices', 'promotions'],
   responses: ['status', 'archivedAt', 'archivedBy', 'revision', 'date', 'routeId'],
   news: ['title', 'body', 'kind'],
   users: ['username', 'role', 'status', 'partnerId'],
@@ -83,7 +83,7 @@ function record(state, before, actor) {
       changes,
     });
 }
-function setAccountStatus(state, input, actorId) {
+function setAccountStatus(state, input, actorId, targetRole = 'partner') {
   const { assert } = require('./domain');
   const actor = state.users.find(
     (u) => u.id === actorId && u.role === 'staff' && u.status === 'approved',
@@ -91,6 +91,11 @@ function setAccountStatus(state, input, actorId) {
   assert(actor, 'Nincs jogosultság.', 403);
   const user = state.users.find((u) => u.id === input.id);
   assert(user && ['approved', 'disabled'].includes(user.status), 'Ez a fiók nem módosítható.', 400);
+  assert(
+    user.role === targetRole,
+    'Ezen a felületen nincs jogosultságod a fiók módosításához.',
+    403,
+  );
   assert(['approved', 'disabled'].includes(input.status), 'Érvénytelen állapot.');
   assert(user.id !== actorId, 'A saját fiókodat nem tilthatod le.', 409);
   if (user.role === 'staff' && input.status === 'disabled')
@@ -99,6 +104,9 @@ function setAccountStatus(state, input, actorId) {
       'Az utolsó aktív admin nem tiltható le.',
       409,
     );
+  if (input.status === 'disabled' && user.status !== 'disabled')
+    user.disabledAt = new Date().toISOString();
+  if (input.status === 'approved') delete user.disabledAt;
   user.status = input.status;
   if (input.status === 'disabled') {
     state.sessions = state.sessions.filter((s) => s.userId !== user.id);

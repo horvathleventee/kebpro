@@ -281,7 +281,7 @@ test('PostgreSQL upgrade adds the photo table without rerunning old indexes', as
 
 test('Monday deadline and two reminder windows use Budapest time and avoid duplicate or answered reminders', () => {
   const s = d.seed();
-  s.routes = [{ id: 'monday', name: 'Hétfő', days: [1], reminder: '09:00', cutoff: '14:00' }];
+  s.routes = [{ id: 'monday', name: 'Hétfő', days: [1], reminder: '09:00', cutoff: '12:00' }];
   s.partners = [
     { id: 'p', name: 'Partner', routeId: 'monday', preferences: { reminders: true, news: false } },
   ];
@@ -291,7 +291,7 @@ test('Monday deadline and two reminder windows use Budapest time and avoid dupli
     friBefore = new Date('2026-10-23T07:59:00Z'),
     fri = new Date('2026-10-23T08:00:00Z');
   assert.equal(d.nextDelivery(s, p, thu).cutoffDate, '2026-10-23');
-  assert.equal(d.nextDelivery(s, p, thu).cutoff, '14:00');
+  assert.equal(d.nextDelivery(s, p, thu).cutoff, '12:00');
   assert.equal(d.runReminders(s, thuBefore), 0);
   assert.equal(d.runReminders(s, thu), 1);
   assert.equal(d.runReminders(s, thu), 0);
@@ -308,7 +308,7 @@ test('Monday deadline and two reminder windows use Budapest time and avoid dupli
   other.responses.push({ partnerId: 'p', date: '2026-10-27', kind: 'skip' });
   assert.equal(d.runReminders(other, new Date('2026-10-26T09:00:00Z')), 0);
 });
-test('Net promotions apply to individual and default prices; unpriced items cannot be ordered', () => {
+test('Individual prices take precedence over general promotions; unpriced items cannot be ordered', () => {
   const s = d.seed(),
     p = s.products[31],
     a = s.partners[0],
@@ -323,18 +323,18 @@ test('Net promotions apply to individual and default prices; unpriced items cann
   d.updatePrice(s, { productId: p.id, unit: 'kg', price: 2000 });
   d.updatePrice(s, { productId: p.id, unit: 'kg', price: 1500, partnerId: a.id });
   d.updatePromotion(s, { productId: p.id, unit: 'kg', kind: 'discount', value: 200 });
-  assert.equal(d.priceFor(p, a, 'kg'), 1300);
+  assert.equal(d.priceFor(p, a, 'kg'), 1500);
   assert.equal(d.priceFor(p, b, 'kg'), 1800);
   assert.throws(
-    () => d.submitResponse(s, a.id, { ...request, expectedPrices: [1500] }, clock),
+    () => d.submitResponse(s, a.id, { ...request, expectedPrices: [1300] }, clock),
     /árak megváltoztak/,
   );
-  const order = d.submitResponse(s, a.id, { ...request, expectedPrices: [1300] }, clock);
-  assert.equal(order.total, 2600);
+  const order = d.submitResponse(s, a.id, { ...request, expectedPrices: [1500] }, clock);
+  assert.equal(order.total, 3000);
   d.updatePromotion(s, { productId: p.id, unit: 'kg', kind: 'fixed', value: 1200 });
-  assert.equal(d.priceFor(p, a, 'kg'), 1200);
+  assert.equal(d.priceFor(p, a, 'kg'), 1500);
   assert.equal(d.priceFor(p, b, 'kg'), 1200);
-  assert.equal(order.total, 2600);
+  assert.equal(order.total, 3000);
   d.updatePromotion(s, { productId: p.id, unit: 'kg', kind: 'none' });
   assert.equal(d.priceFor(p, a, 'kg'), 1500);
   assert.throws(() =>
@@ -624,7 +624,7 @@ test('reopening a complaint cancels the deletion date; resolving again starts a 
   assert.equal(p.complaints[0].resolvedAt, now.toISOString());
 });
 
-test('admin renewal endpoint requires its own session and CSRF and sets a seven-day cookie', async () => {
+test('admin renewal endpoint requires its own session and CSRF and sets a sixty-day cookie', async () => {
   const portal = createPortalApp({
     filename: ':memory:',
     adminCredentials: { username: 'admin', password: 'Password123' },
@@ -669,7 +669,7 @@ test('admin renewal endpoint requires its own session and CSRF and sets a seven-
     const extended = await post('/partner-admin/api/extend-session', { expiresAt }, cookie, csrf);
     assert.equal(extended.status, 200);
     const maxAge = Number(extended.headers.get('set-cookie').match(/Max-Age=(\d+)/)[1]);
-    assert.ok(maxAge >= 604790 && maxAge <= 604800);
+    assert.ok(maxAge >= 5183990 && maxAge <= 5184000);
     assert.ok((await extended.json()).loginSession.expiresAt > Date.now() + 6 * 86400000);
   } finally {
     await new Promise((r) => server.close(r));

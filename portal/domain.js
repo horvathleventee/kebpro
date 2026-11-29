@@ -97,7 +97,7 @@ function deliveries(state, partner, now = new Date()) {
       route = routeFor(state, partner, date);
     if (!route) continue;
     const cutoffDate = orderCutoffDate(date, route),
-      cutoff = '14:00';
+      cutoff = '12:00';
     result.push({
       date,
       routeId: route.id,
@@ -145,7 +145,7 @@ function callSchedule(state, now = new Date()) {
         skipped: partners.filter((p) => p.response?.kind === 'skip'),
       });
     }
-    if (routes.length) groups.push({ date, cutoff: '14:00', routes });
+    if (routes.length) groups.push({ date, cutoff: '12:00', routes });
   }
   return groups;
 }
@@ -177,14 +177,14 @@ function seed() {
         name: 'Budapest és környéke',
         days: [1, 3, 5],
         reminder: '09:00',
-        cutoff: '14:00',
+        cutoff: '12:00',
       },
       {
         id: 'route-2',
         name: 'Kecskemét és környéke',
         days: [2, 4],
         reminder: '09:00',
-        cutoff: '14:00',
+        cutoff: '12:00',
       },
     ],
     partners: [
@@ -219,7 +219,7 @@ function seed() {
     news: [
       {
         id: 'welcome',
-        title: 'Üdvözlünk a Kebpro partnerfelületén!',
+        title: 'Üdvözlünk a Halasi Kebpro partnerfelületén!',
         body: 'Itt adhatod le a következő rendelésedet, és itt találod majd a friss híreket, akciókat. Ez egy helyi bemutató, mintapartnerekkel.',
         kind: 'Hír',
         createdAt: new Date().toISOString(),
@@ -323,7 +323,7 @@ function validateItems(state, items) {
 const orderPriceUnits = ['kg', 'db', 'karton', 'zacskó', 'csomag'];
 const priceUnits = [...orderPriceUnits, ...spitSizes.map(spitPriceKey)];
 function availablePriceUnits(product) {
-  if (isSpit(product.id)) return spitSizes.map(spitPriceKey);
+  if (isSpit(product.id)) return ['kg'];
   const unit = product.orderUnit || orderUnits[product.name];
   return unit ? [unit] : orderPriceUnits;
 }
@@ -354,26 +354,52 @@ function updatePrice(state, input) {
 }
 function updatePromotion(state, input) {
   const product = state.products.find((p) => p.id === input.productId);
+  const units = input.units ?? [input.unit];
   assert(
-    product && availablePriceUnits(product).includes(input.unit),
-    'Ismeretlen termék vagy mértékegység.',
+    product &&
+      Array.isArray(units) &&
+      units.length &&
+      units.every((u) => availablePriceUnits(product).includes(u)),
+    'Ismeretlen termék vagy méret.',
   );
-  assert(['none', 'discount', 'fixed'].includes(input.kind), 'Érvénytelen akciótípus.');
-  product.promotions ||= {};
-  if (input.kind === 'none') {
-    delete product.promotions[input.unit];
-    return;
+  const partner = input.partnerId && state.partners.find((p) => p.id === input.partnerId);
+  assert(!input.partnerId || partner, 'Ismeretlen partner.');
+  assert(['none', 'fixed', 'discount'].includes(input.kind), 'Érvénytelen akciótípus.');
+  const changes = units.map((unit) => {
+    const factor = input.perKg && unit.startsWith('nyars-') ? Number(unit.slice(6)) : 1;
+    const value = input.value * factor;
+    const base = partner?.prices?.[product.id]?.[unit] ?? product.prices?.[unit];
+    if (input.kind !== 'none') {
+      assert(
+        Number.isSafeInteger(input.value) && input.value >= 0 && input.value <= 100000000,
+        'Érvénytelen összeg.',
+      );
+      assert(
+        base != null && (input.kind !== 'discount' || value <= base),
+        unit + ': hiányzó ár vagy túl nagy kedvezmény.',
+      );
+    }
+    return { unit, value };
+  });
+  const promotions = partner
+    ? ((partner.promotions ||= {})[product.id] ||= {})
+    : (product.promotions ||= {});
+  for (const { unit, value } of changes) {
+    if (input.kind === 'none') delete promotions[unit];
+    else promotions[unit] = { kind: input.kind, value };
   }
-  assert(
-    Number.isSafeInteger(input.value) && input.value >= 0 && input.value <= 100000000,
-    'Az akció értéke 0 és 100 000 000 közötti egész forint lehet.',
-  );
-  product.promotions[input.unit] = { kind: input.kind, value: input.value };
 }
 function priceFor(product, partner, unit) {
-  const price = partner.prices?.[product.id]?.[unit] ?? product.prices?.[unit] ?? null;
+  if (isSpit(product.id) && unit.startsWith('nyars-')) {
+    const rate = priceFor(product, partner, 'kg');
+    return rate === null ? null : rate * Number(unit.slice(6));
+  }
+  const override = partner.prices?.[product.id]?.[unit];
+  const price = override ?? product.prices?.[unit] ?? null;
   if (price === null) return null;
-  const promotion = product.promotions?.[unit];
+  const promotion =
+    partner.promotions?.[product.id]?.[unit] ??
+    (override == null ? product.promotions?.[unit] : null);
   return promotion?.kind === 'discount'
     ? Math.max(0, price - promotion.value)
     : promotion?.kind === 'fixed'
@@ -418,8 +444,8 @@ function submitResponse(state, partnerId, input, now = new Date()) {
       date: input.date,
       routeId: selectedRoute.id,
       cutoffDate,
-      cutoff: '14:00',
-      open: current.date < cutoffDate || (current.date === cutoffDate && current.time < '14:00'),
+      cutoff: '12:00',
+      open: current.date < cutoffDate || (current.date === cutoffDate && current.time < '12:00'),
     };
   }
   assert(delivery, 'Erre a napra nem rendelhetsz.', 409);
@@ -457,6 +483,32 @@ function submitResponse(state, partnerId, input, now = new Date()) {
     typeof input.requestId === 'string' && /^[a-f0-9-]{36}$/.test(input.requestId),
     'Érvénytelen kérésazonosító.',
   );
+  const address = input.deliveryAddress ?? existing?.address ?? partner.address;
+  assert(
+    address === partner.address ||
+      (partner.secondaryAddress && address === partner.secondaryAddress) ||
+      address === existing?.address,
+    'A szállítási cím megváltozott.',
+    409,
+  );
+  const trackingAddress = require('./tracking').verifiedAddress(
+    state,
+    partnerId,
+    address,
+    address === existing?.address ? existing?.trackingAddress : null,
+  );
+  if (input.kind === 'order' && address === partner.secondaryAddress && address)
+    assert(trackingAddress, 'A második szállítási pont még nincs jóváhagyva.', 409);
+  const destination = {
+    address,
+    addressName:
+      address === existing?.address
+        ? existing.addressName
+        : address === partner.secondaryAddress
+          ? partner.secondaryName
+          : partner.addressName,
+    trackingAddress: trackingAddress ? { ...trackingAddress, orderSnapshot: true } : null,
+  };
   const items =
     input.kind === 'order' ? pricedItems(state, partner, validateItems(state, input.items)) : [];
   assert(
@@ -496,6 +548,7 @@ function submitResponse(state, partnerId, input, now = new Date()) {
     existing.changeIds.push(input.requestId);
     const wasSkip = existing.kind === 'skip';
     Object.assign(existing, {
+      ...destination,
       items,
       followUp: input.kind === 'order' ? assessOrder(items) : null,
       total,
@@ -526,7 +579,7 @@ function submitResponse(state, partnerId, input, now = new Date()) {
     requestId: input.requestId,
     partnerId,
     partnerName: partner.name,
-    address: partner.address,
+    ...destination,
     routeId: delivery.routeId,
     date: delivery.date,
     kind: input.kind,
@@ -547,7 +600,7 @@ function submitResponse(state, partnerId, input, now = new Date()) {
     delivery.date +
       ' · ' +
       (input.kind === 'order'
-        ? 'A Kebpro munkatársai feldolgozzák a rendelésedet.'
+        ? 'A Halasi Kebpro munkatársai feldolgozzák a rendelésedet.'
         : 'Most nem kérsz szállítást.'),
     '/partner/#history',
     'order',
@@ -723,7 +776,7 @@ function runReminders(state, now = new Date()) {
       const firstDay = addDays(delivery.cutoffDate, -1);
       const first = current.date === firstDay && current.time >= '17:00';
       const second =
-        current.date === delivery.cutoffDate && current.time >= '10:00' && current.time < '14:00';
+        current.date === delivery.cutoffDate && current.time >= '10:00' && current.time < '12:00';
       if (!first && !second) continue;
       if (
         second &&
@@ -733,8 +786,8 @@ function runReminders(state, now = new Date()) {
       )
         continue;
       const body = first
-        ? 'A rendelést már most leadhatod, vagy holnap 14:00-ig az alkalmazásban. Ha nem válaszolsz, munkatársaink kereshetnek.'
-        : 'Add le a rendelésedet ma 14:00-ig, vagy jelezd, ha most nem kérsz szállítást.';
+        ? 'A rendelést már most leadhatod, vagy holnap 12:00-ig az alkalmazásban. Ha nem válaszolsz, munkatársaink kereshetnek.'
+        : 'Add le a rendelésedet ma 12:00-ig, vagy jelezd, ha most nem kérsz szállítást.';
       if (
         queueMessage(
           state,
@@ -874,7 +927,7 @@ function rescheduleRoute(state, input, now = new Date()) {
   );
   const cutoffDate = addDays(input.to, -1);
   assert(
-    today.date < cutoffDate || (today.date === cutoffDate && today.time < '14:00'),
+    today.date < cutoffDate || (today.date === cutoffDate && today.time < '12:00'),
     'Az új határidő már lejárt.',
     409,
   );
@@ -979,24 +1032,35 @@ function safePartner(state, partner, now, listing) {
     const cutoffDate = route && deliveryOn(route, r.date) ? orderCutoffDate(r.date, route) : null;
     const current = localTime(now);
     const open = cutoffDate
-      ? current.date < cutoffDate || (current.date === cutoffDate && current.time < '14:00')
+      ? current.date < cutoffDate || (current.date === cutoffDate && current.time < '12:00')
       : openDates.has(r.date);
     return {
       ...safeResponse,
       routeName: route?.name,
       delivery: cutoffDate
-        ? { date: r.date, route: route.name, cutoffDate, cutoff: '14:00', open }
+        ? { date: r.date, route: route.name, cutoffDate, cutoff: '12:00', open }
         : undefined,
       status: r.kind === 'skip' ? 'skip' : r.archivedAt ? 'archived' : 'received',
       canEdit: open,
     };
   };
   return {
+    secondaryPending:
+      !!partner.secondaryTrackingSuggestion &&
+      partner.secondaryTrackingSuggestion.address === partner.secondaryAddress,
+    secondaryVerified:
+      !!partner.secondaryAddress &&
+      !!require('./tracking').verifiedAddress(state, partner.id, partner.secondaryAddress),
     historyPage: page?.pagination,
     currentResponses: own.filter((r) => r.date >= today).map(present),
     ...Object.fromEntries(
       Object.entries(partner).filter(
-        ([key]) => !['trackingAddresses', 'trackingAddressSuggestion'].includes(key),
+        ([key]) =>
+          ![
+            'trackingAddresses',
+            'trackingAddressSuggestion',
+            'secondaryTrackingSuggestion',
+          ].includes(key),
       ),
     ),
     routeIds: partner.routeIds || [partner.routeId],

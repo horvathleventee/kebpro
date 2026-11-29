@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { SessionSettings } from './shared';
 interface AuditField {
   key: string;
   label: string;
@@ -13,8 +14,7 @@ interface AuditEvent {
   changes: { label: string; fields: AuditField[] }[];
 }
 interface NotificationsData {
-  retention?: { lastRun?: string; deleted?: number };
-  operations?: { lastTick?: string; backupAt?: string; pushMode?: string; lastError?: string };
+  loginSession: React.ComponentProps<typeof SessionSettings>['session'];
   outbox: {
     id: string;
     staffUserId?: string;
@@ -30,35 +30,19 @@ interface NotificationProps {
   data: NotificationsData;
   audit: AuditEvent[];
   openGroups: string[];
+  onExtend(): void;
   onReminder(): void;
-  onTestPush(partnerId: string): Promise<{ partners: number }>;
-  onTestStatus(): Promise<{ batch: TestBatch | null }>;
   onEnable(): Promise<unknown>;
   onDisable(): Promise<unknown>;
   onStatus(): Promise<'on' | 'off' | 'denied' | 'unsupported'>;
   onGroup(group: string, open: boolean): void;
-}
-interface TestBatch {
-  createdAt: string;
-  partners: number;
-  pending: number;
-  sent: number;
-  failed: number;
-  expired: number;
-  cancelled: number;
-  noDevices: number;
-  providers?: Record<
-    string,
-    { pending: number; sent: number; failed: number; expired: number; cancelled: number }
-  >;
 }
 function Notifications({
   data,
   audit,
   openGroups,
   onReminder,
-  onTestPush,
-  onTestStatus,
+  onExtend,
   onEnable,
   onDisable,
   onStatus,
@@ -69,19 +53,6 @@ function Notifications({
   >('checking');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [testPartner, setTestPartner] = useState('');
-  const [testBusy, setTestBusy] = useState(false);
-  const [testMessage, setTestMessage] = useState('');
-  const [batch, setBatch] = useState<TestBatch | null>(null);
-  const testStatusRef = useRef(onTestStatus);
-  testStatusRef.current = onTestStatus;
-  async function refreshTest() {
-    try {
-      setBatch((await testStatusRef.current()).batch);
-    } catch {
-      setTestMessage('A teszt állapotát nem sikerült lekérni.');
-    }
-  }
   const statusRef = useRef(onStatus);
   statusRef.current = onStatus;
   async function refreshStatus() {
@@ -94,7 +65,6 @@ function Notifications({
   }
   useEffect(() => {
     void refreshStatus();
-    void refreshTest();
     const visible = () => {
       if (!document.hidden) void refreshStatus();
     };
@@ -113,10 +83,8 @@ function Notifications({
       setBusy(false);
     }
   }
-  const retention = data.retention || {},
-    operations = data.operations || {},
-    operationTime = (value: string) =>
-      new Date(value).toLocaleString('hu-HU', { timeZone: 'Europe/Budapest' });
+  const operationTime = (value: string) =>
+    new Date(value).toLocaleString('hu-HU', { timeZone: 'Europe/Budapest' });
   return (
     <div className="staff-workspace notifications-page">
       <div className="page-heading">
@@ -129,85 +97,6 @@ function Notifications({
           Emlékeztetők ellenőrzése
         </button>
       </div>
-      <section className="card section-gap">
-        <h2>Tesztértesítés partnereknek</h2>
-        <p>
-          A teszt valódi push üzenetet küld az értesítést kérő partnerek regisztrált eszközeire.
-        </p>
-        <label>
-          {' '}
-          Címzett
-          <select value={testPartner} onChange={(event) => setTestPartner(event.target.value)}>
-            <option value="">Válassz címzettet</option>
-            <option value="all">Minden jogosult partner</option>
-            {data.allPartners.map((p) => (
-              <option value={p.id} key={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="settings-actions">
-          <button
-            className="button primary"
-            disabled={!testPartner || testBusy}
-            onClick={async () => {
-              if (
-                !window.confirm(
-                  testPartner === 'all'
-                    ? 'Tesztértesítés küldése minden jogosult partnernek?'
-                    : 'Tesztértesítés küldése a kiválasztott partnernek?',
-                )
-              )
-                return;
-              setTestBusy(true);
-              setTestMessage('');
-              try {
-                const result = await onTestPush(testPartner);
-                setTestMessage(`${result.partners} partner tesztértesítése vár küldésre.`);
-                await refreshTest();
-              } catch (e) {
-                setTestMessage(e instanceof Error ? e.message : 'A küldés nem sikerült.');
-              } finally {
-                setTestBusy(false);
-              }
-            }}
-          >
-            Tesztértesítés küldése
-          </button>
-          <button className="button secondary" onClick={() => void refreshTest()}>
-            Állapot frissítése
-          </button>
-        </div>
-        {testMessage && <p role="status">{testMessage}</p>}
-        {batch && (
-          <p>
-            Legutóbbi teszt: {operationTime(batch.createdAt)} · Partnerek: {batch.partners} ·
-            Várakozik: {batch.pending} · Push szolgáltató elfogadta: {batch.sent} · Sikertelen:{' '}
-            {batch.failed} · Lejárt eszköz: {batch.expired} · Megszakítva: {batch.cancelled} · Nincs
-            eszköz: {batch.noDevices}
-          </p>
-        )}
-        {batch?.providers &&
-          Object.entries(batch.providers).map(([provider, count]) => (
-            <p key={provider}>
-              {(
-                {
-                  google: 'Google / Chrome',
-                  apple: 'Apple',
-                  mozilla: 'Mozilla',
-                  other: 'Egyéb vagy ismeretlen',
-                } as Record<string, string>
-              )[provider] || provider}
-              : elfogadta {count.sent} · várakozik {count.pending} · sikertelen {count.failed} ·
-              lejárt {count.expired} · megszakítva {count.cancelled}
-            </p>
-          ))}
-        <p className="small muted">
-          Az elfogadás nem igazolja, hogy a telefon megjelenítette az értesítést. A háttérfolyamat
-          dolgozza fel a sort.
-        </p>
-      </section>
       <section className="card section-gap">
         <h2>Admin értesítések ezen az eszközön</h2>
         <p>
@@ -250,49 +139,13 @@ function Notifications({
             </button>
           )}
         </div>
-        <p className="small muted">A háttérben küldés állapotát lent ellenőrizheted.</p>
       </section>
+      <SessionSettings session={data.loginSession} staff onExtend={onExtend} />
       <p className="notice">
         A még nem válaszoló partnerek a rendelési nap előtti este 17:00-kor és a rendelési napon
         10:00-kor kapnak emlékeztetőt. Hétfői kiszállításnál a rendelési nap péntek. A kézbesítés a
         háttérfolyamat és az eszköz működésétől függ.
       </p>
-      <section className="card section-gap">
-        <h2>Rendelési előzmények megőrzése</h2>
-        <p>
-          A legalább 3 hónapja archivált, elmúlt kiszállítású rendelések automatikusan törlődnek. A
-          kezeletlen rendelések és a mentett rendelési listák megmaradnak.
-        </p>
-        <p>
-          Törlés naponta, csak friss, sikeres adatmentés után történik. A mentések saját megőrzési
-          idejük szerint járnak le.
-        </p>
-        <p>
-          Utolsó ellenőrzés:{' '}
-          {retention.lastRun ? operationTime(retention.lastRun) : 'M\xE9g nem futott'} · Legutóbb
-          törölve: {retention.deleted || 0}
-        </p>
-      </section>
-      <section className="card section-gap">
-        <h2>Háttérfolyamatok</h2>
-        <p>
-          Utolsó ellenőrzés:{' '}
-          {operations.lastTick ? operationTime(operations.lastTick) : 'M\xE9g nem futott'}
-        </p>
-        <p>
-          Utolsó adatmentés:{' '}
-          {operations.backupAt
-            ? operationTime(operations.backupAt)
-            : 'M\xE9g nincs sikeres ment\xE9s'}
-        </p>
-        <p>
-          Push:{' '}
-          {operations.pushMode === 'live'
-            ? 'T\xE1voli k\xFCld\xE9s bekapcsolva'
-            : 'Helyi szimul\xE1ci\xF3'}
-        </p>
-        {operations.lastError && <p className="notice">{operations.lastError}</p>}
-      </section>
       <section className="card section-gap">
         <h2>Munkatársi eseménynapló</h2>
         <p className="muted">Legfeljebb 400 esemény, legfrissebb elöl, 20-as csoportokban.</p>

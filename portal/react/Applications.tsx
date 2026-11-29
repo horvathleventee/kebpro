@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { CompanyAccess } from './StaffSettings';
 import { Heading } from './Heading';
 import { AddressPicker } from './AddressPicker';
 interface Application {
@@ -155,7 +156,18 @@ export function Applications({
   onApprove,
   onReject,
   onError,
-}: Actions & { data: { applications: Application[]; routes: Route[] } }) {
+  accessActions,
+  onPartnerInvite,
+}: Actions & {
+  onPartnerInvite(email: string): Promise<void>;
+  accessActions: React.ComponentProps<typeof CompanyAccess>['actions'];
+  data: React.ComponentProps<typeof CompanyAccess>['data'] & {
+    allPartners: { id: string; name: string }[];
+    applications: Application[];
+    routes: Route[];
+  };
+}) {
+  const [sending, setSending] = useState(false);
   const pending = data.applications.filter((u) => u.status === 'pending');
   return (
     <div className="staff-workspace applications-page">
@@ -167,7 +179,47 @@ export function Applications({
           ' kérelem vár elbírálásra. Jóváhagyáskor jelöld ki a partner kiszállítási napjait.'
         }
       />
+      <details className="card">
+        <summary>Partner meghívása</summary>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            setSending(true);
+            try {
+              await onPartnerInvite(String(new FormData(form).get('email')));
+              form.reset();
+            } catch (error) {
+              onError(error);
+            } finally {
+              setSending(false);
+            }
+          }}
+        >
+          <label>
+            Partner e-mail-címe
+            <input type="email" required name="email" />
+          </label>
+          <button disabled={sending} className="button primary">
+            Regisztrációs meghívó küldése
+          </button>
+        </form>
+      </details>
+      <a
+        className="button secondary"
+        href="#staff-invitations"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('staff-email')?.focus();
+        }}
+      >
+        Céges munkatárs meghívása
+      </a>
       <div className="staff-section-title">
+        <h2>Jóváhagyott</h2>
+        <span className="staff-count">
+          {data.applications.filter((u) => u.status === 'approved').length}
+        </span>
         <h2>Elbírálásra vár</h2>
         <span className="staff-count">{pending.length}</span>
       </div>
@@ -187,6 +239,13 @@ export function Applications({
           <div className="card empty">Nincs jóváhagyásra váró regisztráció.</div>
         )}
       </div>
+      <section className="card section-gap">
+        <h2>Partnercégek</h2>
+        {data.allPartners.map((p) => (
+          <p key={p.id}>{p.name}</p>
+        ))}
+      </section>
+      <CompanyAccess actions={accessActions} data={data} />
       <section className="card section-gap application-reviewed">
         <h2>Elbírált kérelmek</h2>
         {!data.applications.some((u) => u.status !== 'pending') && (

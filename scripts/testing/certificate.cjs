@@ -2,8 +2,15 @@ const fs = require('node:fs'),
   path = require('node:path'),
   { execFileSync } = require('node:child_process');
 function certificate() {
-  const dir = path.resolve(__dirname, '../../.local-tests/tls');
+  let dir = path.resolve(__dirname, '../../.local-tests/tls');
   fs.mkdirSync(dir, { recursive: true });
+  const previous = path.join(dir, 'localhost.crt');
+  if (
+    fs.existsSync(previous) &&
+    Date.parse(new (require('node:crypto').X509Certificate)(fs.readFileSync(previous)).validTo) <=
+      Date.now()
+  )
+    dir = fs.mkdtempSync(path.join(dir, 'run-'));
   const key = path.join(dir, 'localhost.key'),
     cert = path.join(dir, 'localhost.crt');
   if (!fs.existsSync(key) || !fs.existsSync(cert)) {

@@ -5,11 +5,15 @@ maplibregl.setWorkerUrl('/partner/assets/maplibre-gl-worker.mjs');
 
 export function AddressPicker({
   onSelect,
+  initialQuery,
+  onAddressChange,
   initialPoint,
   referencePoint,
   compact = false,
 }: {
   onSelect(latitude: number, longitude: number): void;
+  initialQuery?: string;
+  onAddressChange?(address: string): void;
   initialPoint?: { latitude: number; longitude: number };
   referencePoint?: { latitude: number; longitude: number };
   compact?: boolean;
@@ -17,7 +21,7 @@ export function AddressPicker({
   const host = React.useRef<HTMLDivElement>(null);
   const mapRef = React.useRef<maplibregl.Map | null>(null);
   const choosePoint = React.useRef<((latitude: number, longitude: number) => void) | null>(null);
-  const [query, setQuery] = React.useState('');
+  const [query, setQuery] = React.useState(initialQuery || '');
   const [results, setResults] = React.useState<
     { label: string; latitude: number; longitude: number }[]
   >([]);
@@ -121,7 +125,7 @@ export function AddressPicker({
       {!compact && (
         <>
           <label>
-            Cím keresése{' '}
+            {onAddressChange ? 'Második szállítási cím' : 'Cím keresése'}{' '}
             <input
               type="search"
               value={query}
@@ -130,6 +134,7 @@ export function AddressPicker({
               placeholder="Település, utca, házszám"
               onChange={(e) => {
                 setQuery(e.target.value);
+                onAddressChange?.(e.target.value);
                 setResults([]);
               }}
               onKeyDown={(e) => {
@@ -171,6 +176,10 @@ export function AddressPicker({
                     <button
                       type="button"
                       onClick={() => {
+                        if (onAddressChange) {
+                          setQuery(result.label);
+                          onAddressChange(result.label);
+                        }
                         choosePoint.current?.(result.latitude, result.longitude);
                         const map = mapRef.current;
                         map?.flyTo({ center: [result.longitude, result.latitude], zoom: 16 });

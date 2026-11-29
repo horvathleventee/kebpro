@@ -46,6 +46,7 @@ function createPortalApp({
         require('./migrations').migrateDailyRoutes(state, now());
         require('./migrations').migrateChickenVariants(state);
         require('./migrations').migrateContactPhones(state);
+        require('./migrations').migrateSpitRates(state);
       });
       return credentials;
     });
@@ -89,7 +90,7 @@ function createPortalApp({
           connectSrc: ["'self'", 'https://tiles.openfreemap.org'],
           workerSrc: ["'self'", 'blob:'],
           styleSrcAttr: ["'unsafe-inline'"],
-          frameSrc: ['https://www.openstreetmap.org'],
+          frameSrc: ["'self'", 'https://www.openstreetmap.org'],
           objectSrc: ["'none'"],
         },
       },
@@ -118,7 +119,7 @@ function createPortalApp({
         } catch {}
       }
       if (!crypto.timingSafeEqual(Buffer.from(hash(actual)), Buffer.from(expected))) {
-        res.set('WWW-Authenticate', 'Basic realm="Kebpro test", charset="UTF-8"');
+        res.set('WWW-Authenticate', 'Basic realm="Halasi Kebpro test", charset="UTF-8"');
         return res.status(401).send('Test access required.');
       }
       next();
@@ -300,11 +301,21 @@ function createPortalApp({
     return res.sendStatus(404);
   }
   app.get('/partner-admin/developer-monitor', requireSession, developer, (req, res) =>
-    res.render('developer-monitor'),
+    res.render('developer-monitor', { csrf: req.portalSession.csrf }),
   );
   app.get('/partner-admin/api/developer-monitor', requireSession, developer, async (req, res) => {
     const state = await store.read();
-    res.json(require('./developer-monitor').snapshot(state, now()));
+    res.json({
+      ...require('./developer-monitor').snapshot(state, now()),
+      staffAccounts: state.users
+        .filter(
+          (u) =>
+            u.role === 'staff' &&
+            ['disabled', 'approved'].includes(u.status) &&
+            u.id !== req.portalSession.userId,
+        )
+        .map(({ id, username, status }) => ({ id, username, status })),
+    });
   });
   function partner(req, res, next) {
     if (req.portalSession?.role === 'partner') return next();
@@ -352,15 +363,58 @@ function createPortalApp({
     }
     res.json(result);
   });
+  app.post('/partner/api/secondary-address', requireSession, partner, async (req, res) => {
+    await store.change((state) => {
+      const own = state.partners.find((p) => p.id === req.portalSession.partnerId);
+      domain.assert(own, 'Ismeretlen partner.', 404);
+      const { primaryName, secondaryName, address, expectedAddress } = req.body;
+      domain.assert(
+        [primaryName, secondaryName, address].every(
+          (v) => typeof v === 'string' && v.trim() && v.length <= 250,
+        ),
+        'Mindkét cím neve és a teljes cím szükséges.',
+      );
+      domain.assert(
+        primaryName.trim() !== secondaryName.trim() && address.trim() !== own.address,
+        'Adj meg különböző neveket és címeket.',
+      );
+      domain.assert(
+        (own.secondaryAddress || '') === expectedAddress,
+        'A cím időközben megváltozott.',
+        409,
+      );
+      own.addressName = primaryName.trim();
+      own.secondaryName = secondaryName.trim();
+      if (own.secondaryAddress !== address.trim()) delete own.secondaryTrackingSuggestion;
+      own.secondaryAddress = address.trim();
+      if (req.body.point !== undefined) {
+        require('./tracking').suggestPartnerAddress(
+          state,
+          own.id,
+          {
+            secondary: true,
+            address: own.secondaryAddress,
+            latitude: req.body.point?.latitude,
+            longitude: req.body.point?.longitude,
+          },
+          now(),
+        );
+      }
+    });
+    res.json({ ok: true });
+  });
   app.get('/partner/api/tracking-address', requireSession, partner, async (req, res) => {
     const state = await store.read();
     const own = state.partners.find((p) => p.id === req.portalSession.partnerId);
     if (!own) return res.sendStatus(404);
+    const secondary = req.query.secondary === '1';
+    const address = secondary ? own.secondaryAddress : own.address;
+    const suggestion = secondary ? own.secondaryTrackingSuggestion : own.trackingAddressSuggestion;
     res.json({
-      address: own.address || '',
-      required: own.trackingPointRequired === true,
-      pending: own.trackingAddressSuggestion?.address === own.address,
-      verified: !!require('./tracking').verifiedAddress(state, own.id, own.address),
+      address: address || '',
+      required: !secondary && own.trackingPointRequired === true,
+      pending: !!suggestion && suggestion.address === address,
+      verified: !!require('./tracking').verifiedAddress(state, own.id, address),
     });
   });
   app.post('/partner/api/tracking-address', requireSession, partner, async (req, res) => {
@@ -388,22 +442,39 @@ function createPortalApp({
         routeName: state.routes.find((r) => r.id === a.routeId)?.name,
       })),
       routes: state.routes.filter((r) => !r.archivedAt),
-      partners: state.partners.map((p) => {
-        const point = require('./tracking').verifiedAddress(state, p.id, p.address);
-        return {
-          id: p.id,
-          name: p.name,
-          address: p.address,
-          verified: !!point,
-          verifiedPoint: point ? { latitude: point.latitude, longitude: point.longitude } : null,
-          suggestion:
-            p.trackingAddressSuggestion?.address === p.address &&
-            typeof p.trackingAddressSuggestion.id === 'string' &&
-            require('./tracking').point(p.trackingAddressSuggestion)
-              ? p.trackingAddressSuggestion
-              : null,
-        };
-      }),
+      partners: state.partners
+        .flatMap((partner) => [
+          partner,
+          ...(partner.secondaryAddress
+            ? [
+                {
+                  ...partner,
+                  id: partner.id + ':secondary',
+                  ownerId: partner.id,
+                  name: partner.name + ' · ' + partner.secondaryName,
+                  address: partner.secondaryAddress,
+                  trackingAddressSuggestion: partner.secondaryTrackingSuggestion,
+                },
+              ]
+            : []),
+        ])
+        .map((p) => {
+          const point = require('./tracking').verifiedAddress(state, p.ownerId || p.id, p.address);
+          return {
+            id: p.id,
+            ownerId: p.ownerId,
+            name: p.name,
+            address: p.address,
+            verified: !!point,
+            verifiedPoint: point ? { latitude: point.latitude, longitude: point.longitude } : null,
+            suggestion:
+              p.trackingAddressSuggestion?.address === p.address &&
+              typeof p.trackingAddressSuggestion.id === 'string' &&
+              require('./tracking').point(p.trackingAddressSuggestion)
+                ? p.trackingAddressSuggestion
+                : null,
+          };
+        }),
       orders: state.responses
         .filter((o) => o.kind === 'order')
         .map((o) => {
@@ -647,6 +718,30 @@ function createPortalApp({
     res.json(await invitations.accept(req.body)),
   );
   app.post(
+    '/partner-admin/api/partner-invitations',
+    requireSession,
+    staff,
+    rateLimit({ windowMs: 3600000, limit: 10 }),
+    async (req, res) => {
+      const email = req.body.email;
+      domain.assert(
+        typeof email === 'string' &&
+          email.length <= 254 &&
+          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),
+        'Érvénytelen e-mail-cím.',
+      );
+      const url = new URL('/partner/login?register=1', publicOrigin);
+      await sendEmail({
+        to: email,
+        subject: 'Halasi Kebpro · Partnermeghívó',
+        text:
+          'Kérjük, regisztráld cégedet a Halasi Kebpro partnerfelületén. A regisztráció után munkatársaink jóváhagyják a hozzáférést.\n' +
+          url.href,
+      });
+      res.json({ ok: true });
+    },
+  );
+  app.post(
     '/partner-admin/api/invitations',
     requireSession,
     staff,
@@ -728,16 +823,27 @@ function createPortalApp({
       req.body.password,
       user?.passwordHash || state.users.find((u) => u.role === 'staff').passwordHash,
     );
+    const loginEvent = {
+      id: crypto.randomUUID(),
+      at: new Date().toISOString(),
+      actorId: user?.id || null,
+      actorName: user?.username || 'Ismeretlen',
+      changes: [],
+    };
+    if (!valid || user?.status !== 'approved')
+      await store.change((s) => {
+        (s.auditLog ||= []).push({ ...loginEvent, action: 'login-denied' });
+      });
     domain.assert(user && valid, 'Hibás felhasználónév vagy jelszó.', 401);
     domain.assert(
       user.status === 'approved',
       user.status === 'pending'
         ? 'A regisztrációd még céges jóváhagyásra vár.'
-        : 'A regisztrációdat nem hagyták jóvá. Keresd a Kebpro munkatársait.',
+        : 'A regisztrációdat nem hagyták jóvá. Keresd a Halasi Kebpro munkatársait.',
       403,
     );
     const token = crypto.randomBytes(32).toString('hex');
-    const sessionDuration = (user.role === 'partner' ? 90 : 7) * 86400000;
+    const sessionDuration = (user.role === 'partner' ? 90 : 60) * 86400000;
     const session = {
       hash: hash(token),
       csrf: crypto.randomBytes(32).toString('hex'),
@@ -755,11 +861,12 @@ function createPortalApp({
       );
       s.sessions = s.sessions.filter((x) => x.expires > Date.now());
       s.sessions.push(session);
+      (s.auditLog ||= []).push({ ...loginEvent, action: 'login-success' });
     });
     res.cookie(req.cookieName, token, {
       httpOnly: true,
       secure: req.secure,
-      sameSite: 'lax',
+      sameSite: staging ? 'strict' : 'lax',
       path: req.base,
       maxAge: sessionDuration,
     });
@@ -787,7 +894,7 @@ function createPortalApp({
         path: req.base,
         httpOnly: true,
         secure: req.secure,
-        sameSite: 'lax',
+        sameSite: staging ? 'strict' : 'lax',
       });
       res.json({ next: req.base + '/login' });
     },
@@ -1014,7 +1121,6 @@ function createPortalApp({
       pending: state.users.filter((u) => u.role === 'partner' && u.status === 'pending').length,
     };
     res.json({
-      retention: state.retention || { months: 3 },
       todo,
       calls,
       date,
@@ -1023,7 +1129,7 @@ function createPortalApp({
       publicKey: state.vapid.publicKey,
       pushMode: state.pushMode || 'simulation',
       accounts: state.users
-        .filter((u) => ['approved', 'disabled'].includes(u.status))
+        .filter((u) => u.role === 'partner' && ['approved', 'disabled'].includes(u.status))
         .map((u) => ({
           id: u.id,
           username: u.username,
@@ -1032,7 +1138,6 @@ function createPortalApp({
           status: u.status,
         })),
       auditLog: (state.auditLog || []).slice(-400).reverse(),
-      operations: state.operations || {},
       applications: auth.applications(state),
       ...invitations.list(state),
       ...domain.adminView(state, date, req.query.route || '', listing),
@@ -1070,6 +1175,12 @@ function createPortalApp({
     res.set('Content-Disposition', 'attachment; filename="kebpro-bejelentes.html"');
     res.type('html').send(html);
   });
+  app.post('/partner-admin/api/developer/accounts', requireSession, developer, async (req, res) => {
+    await store.change((s) =>
+      require('./audit').setAccountStatus(s, req.body, req.portalSession.userId, 'staff'),
+    );
+    res.json({ ok: true });
+  });
   app.post('/partner-admin/api/accounts', requireSession, staff, async (req, res) => {
     await store.change((s) =>
       require('./audit').setAccountStatus(s, req.body, req.portalSession.userId),
@@ -1105,7 +1216,63 @@ function createPortalApp({
     const created = await store.change((state) => domain.runReminders(state, now()));
     res.json({ created });
   });
-  app.post('/partner-admin/api/test-push', requireSession, staff, async (req, res) => {
+  app.post(
+    '/partner-admin/api/developer/restart-warning',
+    requireSession,
+    developer,
+    async (req, res) => {
+      const recipients = await store.change((state) => {
+        domain.assert(state.pushMode === 'live', 'Az éles push-küldés nincs bekapcsolva.', 409);
+        const clock = now();
+        const deadline = new Date(clock.getTime() + 300000);
+        domain.assert(
+          !state.outbox.some(
+            (m) => m.category === 'restart-warning' && Date.parse(m.expiresAt) > clock.getTime(),
+          ),
+          'Az ötperces figyelmeztetés már folyamatban van.',
+          409,
+        );
+        const targets = new Map();
+        for (const user of state.users.filter((u) => u.status === 'approved')) {
+          const staff = user.role === 'staff';
+          if (!staff && (user.role !== 'partner' || !user.partnerId)) continue;
+          const owner = staff ? 'staffUserId' : 'partnerId';
+          const id = staff ? user.id : user.partnerId;
+          if (state.subscriptions.some((s) => s[owner] === id))
+            targets.set(owner + ':' + id, {
+              [owner]: id,
+              url: staff ? '/partner-admin/' : '/partner/',
+            });
+        }
+        domain.assert(
+          targets.size,
+          'Nincs aktív fiók push-értesítésre feliratkozott eszközzel.',
+          400,
+        );
+        const time = deadline.toLocaleTimeString('hu-HU', {
+          timeZone: 'Europe/Budapest',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+        for (const target of targets.values())
+          state.outbox.unshift({
+            ...target,
+            id: crypto.randomUUID(),
+            key: 'restart-warning:' + clock.toISOString(),
+            category: 'restart-warning',
+            title: 'Öt percen belül újraindul az alkalmazás',
+            body: `Legkésőbb ${time}-kor újraindulunk. Kérjük, fejezd be a rendelésedet vagy más folyamatban lévő műveletedet. A nem mentett adatok elveszhetnek.`,
+            expiresAt: deadline.toISOString(),
+            createdAt: clock.toISOString(),
+            status: 'pending',
+            attempts: 0,
+          });
+        return targets.size;
+      });
+      res.json({ recipients });
+    },
+  );
+  app.post('/partner-admin/api/test-push', requireSession, developer, async (req, res) => {
     const partnerId = req.body.partnerId;
     domain.assert(typeof partnerId === 'string', 'Válassz partnert vagy minden partnert.', 400);
     const result = await store.change((state) => {
@@ -1136,7 +1303,7 @@ function createPortalApp({
           partnerId: p.id,
           key: 'test-push:' + batch,
           category: 'test-push',
-          title: 'Kebpro tesztértesítés',
+          title: 'Halasi Kebpro tesztértesítés',
           body: 'Ez egy tesztértesítés, nincs teendőd.',
           url: '/partner/',
           createdAt: clock.toISOString(),
@@ -1147,7 +1314,7 @@ function createPortalApp({
     });
     res.json(result);
   });
-  app.get('/partner-admin/api/test-push', requireSession, staff, async (req, res) => {
+  app.get('/partner-admin/api/test-push', requireSession, developer, async (req, res) => {
     const state = await store.read();
     const latest = [...state.outbox].reverse().find((m) => m.category === 'test-push');
     if (!latest) return res.json({ batch: null });

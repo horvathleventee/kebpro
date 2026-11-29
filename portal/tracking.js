@@ -120,24 +120,25 @@ function verifyAddress(state, input) {
 
 function suggestPartnerAddress(state, partnerId, input, now = new Date()) {
   const partner = state.partners.find((p) => p.id === partnerId);
+  const address = input.secondary ? partner?.secondaryAddress : partner?.address;
   domain.assert(
-    partner && typeof partner.address === 'string' && partner.address.trim(),
+    partner && typeof address === 'string' && address.trim(),
     'A szállítási cím nem található.',
     404,
   );
   domain.assert(
-    input.address === partner.address && point(input),
+    input.address === address && point(input),
     'A szállítási cím időközben megváltozott vagy a pont érvénytelen.',
     409,
   );
-  partner.trackingAddressSuggestion = {
-    address: partner.address,
+  partner[input.secondary ? 'secondaryTrackingSuggestion' : 'trackingAddressSuggestion'] = {
+    address: address,
     latitude: input.latitude,
     longitude: input.longitude,
     submittedAt: now.toISOString(),
     id: randomUUID(),
   };
-  delete partner.trackingPointRequired;
+  if (!input.secondary) delete partner.trackingPointRequired;
 }
 
 function updatePartnerDeliveryAddress(state, input) {
@@ -163,22 +164,24 @@ function updatePartnerDeliveryAddress(state, input) {
 
 function verifyPartnerAddress(state, input) {
   const partner = state.partners.find((p) => p.id === input.partnerId);
+  const address = input.secondary ? partner?.secondaryAddress : partner?.address;
   domain.assert(
-    partner && typeof partner.address === 'string' && partner.address.trim(),
+    partner && typeof address === 'string' && address.trim(),
     'Ismeretlen partner vagy szállítási cím.',
     404,
   );
   domain.assert(
-    input.address === partner.address && point(input),
+    input.address === address && point(input),
     'A szállítási cím időközben megváltozott vagy a pont érvénytelen.',
     409,
   );
+  const field = input.secondary ? 'secondaryTrackingSuggestion' : 'trackingAddressSuggestion';
   if (input.suggestionId) {
-    const suggestion = partner.trackingAddressSuggestion;
+    const suggestion = partner[field];
     domain.assert(
       suggestion &&
         suggestion.id === input.suggestionId &&
-        suggestion.address === partner.address &&
+        suggestion.address === address &&
         suggestion.latitude === input.latitude &&
         suggestion.longitude === input.longitude,
       'A javaslat időközben megváltozott.',
@@ -186,19 +189,18 @@ function verifyPartnerAddress(state, input) {
     );
   }
   const verified = {
-    address: partner.address,
+    address: address,
     verified: true,
     verificationId: randomUUID(),
     latitude: input.latitude,
     longitude: input.longitude,
   };
   partner.trackingAddresses = (partner.trackingAddresses || []).filter(
-    (entry) => entry.address !== partner.address,
+    (entry) => entry.address !== address,
   );
   partner.trackingAddresses.push(verified);
-  delete partner.trackingPointRequired;
-  if (partner.trackingAddressSuggestion?.address === partner.address)
-    delete partner.trackingAddressSuggestion;
+  if (!input.secondary) delete partner.trackingPointRequired;
+  if (partner[field]?.address === address) delete partner[field];
 }
 
 function point(value) {
@@ -233,6 +235,7 @@ function verifiedAddress(state, partnerId, address, ownAddress) {
     .filter((p) => p.id === partnerId)
     .flatMap((p) => p.trackingAddresses || [])
     .filter(valid);
+  if (ownAddress?.orderSnapshot && valid(ownAddress)) return ownAddress;
   if (cached.length > 1) return null;
   if (cached.length === 1) return cached[0];
   if (valid(ownAddress)) return ownAddress;

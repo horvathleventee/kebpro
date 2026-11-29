@@ -44,11 +44,15 @@ function createStaffSettingsActions(ctx) {
       await ctx.load();
     },
     deleteRoute(id, name) {
-      ctx.confirm("T\xFAra t\xF6rl\xE9se", async () => {
-        await ctx.api("routes/delete", { id });
-        await ctx.load();
-        ctx.toast("A t\xFAr\xE1t t\xF6r\xF6lt\xFCk.");
-      }, { name });
+      ctx.confirm(
+        "T\xFAra t\xF6rl\xE9se",
+        async () => {
+          await ctx.api("routes/delete", { id });
+          await ctx.load();
+          ctx.toast("A t\xFAr\xE1t t\xF6r\xF6lt\xFCk.");
+        },
+        { name }
+      );
     },
     async savePartnerDays(id, values, form) {
       await ctx.api("partners", { id, routeIds: values.getAll("routeIds") });

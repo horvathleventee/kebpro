@@ -52,9 +52,9 @@ function createInvitations({ store, sendEmail, origin, clock = () => Date.now() 
       url.hash = token;
       await sendEmail({
         to: email,
-        subject: 'Kebpro · Meghívó a céges felületre',
+        subject: 'Halasi Kebpro · Meghívó a céges felületre',
         text:
-          'Meghívást kaptál a Kebpro céges kezelőfelületére. A fiókkal rendelések, partnerek, hírek és munkatársi meghívások kezelhetők.\n\nSaját felhasználónév és jelszó beállítása:\n' +
+          'Meghívást kaptál a Halasi Kebpro céges kezelőfelületére. A fiókkal rendelések, partnerek, hírek és munkatársi meghívások kezelhetők.\n\nSaját felhasználónév és jelszó beállítása:\n' +
           url.href +
           '\n\nA link 24 óráig, egyszer használható. Ne továbbítsd másnak. Ha nem számítottál erre a meghívóra, hagyd figyelmen kívül.' +
           (['localhost', '127.0.0.1'].includes(site.hostname)

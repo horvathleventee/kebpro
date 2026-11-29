@@ -84,7 +84,7 @@ function Home({
               </button>
             </div>
           ) : (
-            <p>A rendelési határidő lejárt. Egyeztess a Kebpro munkatársaival.</p>
+            <p>A rendelési határidő lejárt. Egyeztess a Halasi Kebpro munkatársaival.</p>
           )}
         </section>
         {latest && (
@@ -119,7 +119,7 @@ function Home({
       <section className="report-shortcut section-gap">
         <div>
           <h2>Bejelentéseim</h2>
-          <p>Rendeléssel kapcsolatos problémák és a Kebpro válaszai.</p>
+          <p>Rendeléssel kapcsolatos problémák és a Halasi Kebpro válaszai.</p>
         </div>
         <a className="button secondary" href="#reports">
           Bejelentések megtekintése →

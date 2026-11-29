@@ -510,3 +510,18 @@ footer span {
     text-align: left;
   }
 }
+
+#developer-operations [data-react-screen] {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+#developer-operations section {
+  padding: 20px;
+  border: 1px solid #d5dfe9;
+  border-radius: 14px;
+  background: white;
+}
+#developer-operations select { display: block; max-width: 100%; padding: 8px; }
+#developer-operations .settings-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

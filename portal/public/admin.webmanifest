@@ -1,7 +1,7 @@
 {
   "id": "/partner-admin/",
-  "name": "Kebpro Admin",
-  "short_name": "Kebpro Admin",
+  "name": "Halasi Kebpro Admin",
+  "short_name": "Halasi Kebpro Admin",
   "start_url": "/partner-admin/",
   "scope": "/partner-admin/",
   "display": "standalone",

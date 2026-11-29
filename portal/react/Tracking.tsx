@@ -126,6 +126,7 @@ type AdminData = {
     routeName?: string;
   }[];
   partners: {
+    ownerId?: string;
     id: string;
     name: string;
     address: string;
@@ -509,7 +510,10 @@ export function StaffTracking({
                 <button
                   type="button"
                   disabled={
-                    busy || !addressDraft.trim() || addressDraft.trim() === selectedPartner.address
+                    !!selectedPartner.ownerId ||
+                    busy ||
+                    !addressDraft.trim() ||
+                    addressDraft.trim() === selectedPartner.address
                   }
                   onClick={() =>
                     void save('delivery-address', {
@@ -584,7 +588,8 @@ export function StaffTracking({
                   disabled={!partnerPoint || !partnerConfirmed || busy}
                   onClick={() =>
                     void save('partner-address', {
-                      partnerId,
+                      partnerId: selectedPartner.ownerId || partnerId,
+                      secondary: !!selectedPartner.ownerId,
                       address: selectedPartner.address,
                       ...partnerPoint,
                       ...(suggestionId ? { suggestionId } : {}),

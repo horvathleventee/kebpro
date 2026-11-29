@@ -50,7 +50,7 @@ export function Reports({ data, onSend, onRefresh, onPhoto, onError }: ReportPro
       <Heading
         eyebrow="PARTNERI VISSZAJELZÉSEK"
         title="Bejelentéseim"
-        description="Itt találod a korábbi bejelentéseidet és a Kebpro válaszait."
+        description="Itt találod a korábbi bejelentéseidet és a Halasi Kebpro válaszait."
       />
       <section className="report-shortcut">
         <div>

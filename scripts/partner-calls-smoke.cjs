@@ -90,6 +90,11 @@ const { createPortalApp } = require('../portal/app'),
     );
     await page.locator('[data-action=calls-mode][data-mode=manual]').click();
     await page.locator('#filters input[name=date]').fill('2026-11-02');
+    await page.waitForFunction(
+      () =>
+        document.querySelector('#filters input[name=date]').value === '2026-11-02' &&
+        document.querySelector('.call-partner h3')?.textContent === 'Mindkét túra',
+    );
     await page.locator('#filters select[name=route]').selectOption('mon');
     await page.getByRole('heading', { name: 'Mindkét túra' }).waitFor();
     assert.match(await page.locator('#content').innerText(), /Mindkét túra/);

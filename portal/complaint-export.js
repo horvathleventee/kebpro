@@ -30,7 +30,7 @@ function exportComplaint(state, id) {
     })
     .join('');
   return (
-    '<!doctype html><html lang="hu"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kebpro bejelentés</title><style>body{font:16px/1.5 sans-serif;max-width:840px;margin:32px auto;padding:0 16px;color:#172c44}h1,h2{color:#10243f}section{margin:24px 0}p{white-space:pre-wrap;overflow-wrap:anywhere}img{display:block;max-width:100%;max-height:80vh;object-fit:contain}</style><h1>Kebpro · Bejelentés</h1><p>Partner: ' +
+    '<!doctype html><html lang="hu"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Halasi Kebpro bejelentés</title><style>body{font:16px/1.5 sans-serif;max-width:840px;margin:32px auto;padding:0 16px;color:#172c44}h1,h2{color:#10243f}section{margin:24px 0}p{white-space:pre-wrap;overflow-wrap:anywhere}img{display:block;max-width:100%;max-height:80vh;object-fit:contain}</style><h1>Halasi Kebpro · Bejelentés</h1><p>Partner: ' +
     esc(c.partnerName) +
     '<br>Azonosító: ' +
     esc(c.id) +

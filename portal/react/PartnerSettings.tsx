@@ -1,17 +1,30 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Heading, SessionSettings } from './shared';
 import { PhoneFields, splitMobilePhone } from './PhoneFields';
+import { AddressPicker } from './AddressPicker';
 import { PartnerDeliveryPoint } from './PartnerDeliveryPoint';
 interface PartnerData {
   preferences: { reminders: boolean; news: boolean };
   loginSession: React.ComponentProps<typeof SessionSettings>['session'];
   name: string;
   address: string;
+  addressName?: string;
+  secondaryName?: string;
+  secondaryAddress?: string;
+  secondaryVerified?: boolean;
+  secondaryPending?: boolean;
   phone?: string;
   deliveryOptions: { route: string }[];
 }
 interface SettingsProps {
   data: PartnerData;
+  onAddress(values: {
+    primaryName: string;
+    secondaryName: string;
+    address: string;
+    expectedAddress: string;
+    point?: { latitude: number; longitude: number };
+  }): Promise<unknown>;
   onPhone(phone: string): Promise<unknown>;
   onPreferences(values: { reminders: boolean; news: boolean }): Promise<unknown>;
   onEnable(): Promise<unknown>;
@@ -24,6 +37,7 @@ export function PartnerSettings({
   data,
   onPreferences,
   onPhone,
+  onAddress,
   onEnable,
   onDisable,
   onStatus,
@@ -35,6 +49,12 @@ export function PartnerSettings({
     [dirty, setDirty] = useState(false),
     [busy, setBusy] = useState(false),
     pending = useRef(false);
+  const [editingAddress, setEditingAddress] = useState(false);
+  const [address, setAddress] = useState('');
+  const [point, setPoint] = useState<{ latitude: number; longitude: number } | null>(null);
+  const keepPoint =
+    address.trim() === data.secondaryAddress && (data.secondaryPending || data.secondaryVerified);
+  const canSaveAddress = !!address.trim() && (point !== null || keepPoint);
   const [phonePrefix, setPhonePrefix] = useState(() => splitMobilePhone(data.phone || '').prefix);
   const [phoneNumber, setPhoneNumber] = useState(() => splitMobilePhone(data.phone || '').number);
   const [phoneMessage, setPhoneMessage] = useState('');
@@ -97,6 +117,101 @@ export function PartnerSettings({
         description="Kezeld a partneradataidat, az értesítéseket és a bejelentkezésedet egy helyen."
       />
       <PartnerDeliveryPoint />
+      <section className="card">
+        <h2>Második szállítási cím</h2>
+        {!editingAddress ? (
+          <>
+            {data.secondaryAddress && (
+              <p>
+                <strong>{data.secondaryName}</strong> · {data.secondaryAddress}
+                <br />
+                {data.secondaryPending
+                  ? 'A térképes pont jóváhagyásra vár.'
+                  : data.secondaryVerified
+                    ? 'Rendeléskor választható.'
+                    : 'Jelöld meg a lerakóhelyet a térképen.'}
+              </p>
+            )}
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => {
+                setAddress(data.secondaryAddress || '');
+                setPoint(null);
+                setEditingAddress(true);
+              }}
+            >
+              {data.secondaryAddress ? 'Cím szerkesztése' : 'Második cím hozzáadása'}
+            </button>
+          </>
+        ) : (
+          <form
+            className="stack"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!canSaveAddress) return;
+              const f = new FormData(e.currentTarget);
+              const saved = await run(() =>
+                onAddress({
+                  primaryName: String(f.get('primaryName')),
+                  secondaryName: String(f.get('secondaryName')),
+                  address: address.trim(),
+                  expectedAddress: data.secondaryAddress || '',
+                  ...(point ? { point } : {}),
+                }),
+              );
+              if (saved) setEditingAddress(false);
+            }}
+          >
+            <label>
+              Alapértelmezett cím neve · {data.address}
+              <input
+                name="primaryName"
+                required
+                maxLength={250}
+                defaultValue={data.addressName || 'Alapértelmezett'}
+              />
+            </label>
+            <label>
+              Második cím neve
+              <input
+                name="secondaryName"
+                required
+                maxLength={250}
+                defaultValue={data.secondaryName || 'Raktár'}
+              />
+            </label>
+            <AddressPicker
+              initialQuery={data.secondaryAddress}
+              onAddressChange={(value) => {
+                setAddress(value);
+                setPoint(null);
+              }}
+              onSelect={(latitude, longitude) => setPoint({ latitude, longitude })}
+            />
+            <p role="status">
+              {point
+                ? 'Lerakóhely kijelölve.'
+                : keepPoint
+                  ? 'A mentett térképes pontot használjuk.'
+                  : 'Válassz egy címtalálatot, vagy koppints a térképen a lerakóhelyre.'}
+            </p>
+            <div className="settings-actions">
+              <button className="button primary" disabled={busy || !canSaveAddress}>
+                {point ? 'Mentés és beküldés ellenőrzésre' : 'Cím mentése'}
+              </button>
+              <button
+                type="button"
+                className="button secondary"
+                disabled={busy}
+                onClick={() => setEditingAddress(false)}
+              >
+                Mégse
+              </button>
+            </div>
+          </form>
+        )}
+      </section>
       <div className="partner-settings-grid">
         <section className="card settings-notifications">
           <span className="partner-section-label">ÉRTESÍTÉSEK</span>
@@ -243,7 +358,7 @@ export function PartnerSettings({
           </section>
           <section className="card">
             <span className="partner-section-label">ALKALMAZÁS</span>
-            <h2>Kebpro a kezdőképernyőn</h2>
+            <h2>Halasi Kebpro a kezdőképernyőn</h2>
             <p className="muted section-gap">
               Ha a böngésző felajánlja, válaszd a Telepítés lehetőséget. iPhone-on: Megosztás →
               Főképernyőhöz adás. A telefonos pushhoz ezután nyisd meg az ikonnal az alkalmazást, és

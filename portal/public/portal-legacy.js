@@ -28,16 +28,16 @@ function complaintPhoto(c, admin = false) {
 
 function orderProgress(r) {
   const descriptions = {
-    received: 'A rendelésed beérkezett. A Kebpro munkatársainak feldolgozására vár.',
+    received: 'A rendelésed beérkezett. A Halasi Kebpro munkatársainak feldolgozására vár.',
     archived:
-      'A Kebpro feldolgozta és archiválta a rendelésedet. Ez önmagában nem jelenti, hogy már kiszállították.',
+      'A Halasi Kebpro feldolgozta és archiválta a rendelésedet. Ez önmagában nem jelenti, hogy már kiszállították.',
   };
   if (r.kind !== 'order') return '';
   return (
     '<div class="order-progress">' +
     badge(r.status) +
     '<p>' +
-    esc(descriptions[r.status] || 'A rendelés állapotát a Kebpro frissíti.') +
+    esc(descriptions[r.status] || 'A rendelés állapotát a Halasi Kebpro frissíti.') +
     '</p><p class="small muted">' +
     (r.statusUpdatedAt ? 'Állapot frissítve: ' : r.archivedAt ? 'Feldolgozva: ' : 'Beküldve: ') +
     esc(timeLabel(r.statusUpdatedAt || r.archivedAt || r.createdAt)) +
@@ -139,7 +139,7 @@ function home() {
       '</p><a class="button accent section-gap" href="#history">Rögzített válasz megtekintése →</a>'
     : next.open
       ? '<div class="delivery-actions"><a class="button accent" href="#order">Rendelést adok le →</a><button class="button skip-delivery" data-action="skip"><span aria-hidden="true">✓</span> Most nem kérek szállítást</button><p>Ha most nem rendelsz, jelezd itt, és nem kell telefonon keresnünk.</p></div>'
-      : '<p>A rendelési határidő lejárt. Egyeztess a Kebpro munkatársaival.</p>';
+      : '<p>A rendelési határidő lejárt. Egyeztess a Halasi Kebpro munkatársaival.</p>';
   const latest = data.history.find((r) => r.kind === 'order');
   return (
     heading(
@@ -179,7 +179,7 @@ function home() {
         orderProgress(latest) +
         '<a href="#history">Rendeléseim megtekintése →</a></section>'
       : '') +
-    '<section class="report-shortcut section-gap"><div><h2>Bejelentéseim</h2><p>Rendeléssel kapcsolatos problémák és a Kebpro válaszai.</p></div><a class="button secondary" href="#reports">Bejelentések megtekintése →</a></section>' +
+    '<section class="report-shortcut section-gap"><div><h2>Bejelentéseim</h2><p>Rendeléssel kapcsolatos problémák és a Halasi Kebpro válaszai.</p></div><a class="button secondary" href="#reports">Bejelentések megtekintése →</a></section>' +
     '<div class="card-header section-gap"><h2>Friss hírek és ajánlatok</h2><a href="#news">Minden hír →</a></div><div class="grid equal-col">' +
     data.news.slice(0, 2).map(newsCard).join('') +
     '</div>'
@@ -228,7 +228,7 @@ function order() {
   if (!next.open)
     return (
       title +
-      '<div class="notice warning">A rendelési határidő lejárt. Módosítás vagy új rendelés miatt keresd a Kebpro munkatársait.</div>'
+      '<div class="notice warning">A rendelési határidő lejárt. Módosítás vagy új rendelés miatt keresd a Halasi Kebpro munkatársait.</div>'
     );
   return (
     title +
@@ -280,7 +280,7 @@ function order() {
     '</strong></p><button class="button primary" data-action="review" ' +
     (!cart.length ? 'disabled' : '') +
     '>Rendelés áttekintése →</button></div></div>' +
-    '<div class="skip-delivery-panel section-gap"><div><strong>Most nincs szükséged szállításra?</strong><p>Jelezd itt, és a Kebpro munkatársai látják a válaszodat.</p></div><button class="button skip-delivery" data-action="skip"><span aria-hidden="true">✓</span> Most nem kérek szállítást</button></div>'
+    '<div class="skip-delivery-panel section-gap"><div><strong>Most nincs szükséged szállításra?</strong><p>Jelezd itt, és a Halasi Kebpro munkatársai látják a válaszodat.</p></div><button class="button skip-delivery" data-action="skip"><span aria-hidden="true">✓</span> Most nem kérek szállítást</button></div>'
   );
 }
 
@@ -403,7 +403,7 @@ function partnerComplaints() {
               '</p>' +
               complaintPhoto(c) +
               (c.reply
-                ? '<p class="section-gap"><strong>Kebpro válasza:</strong></p><p class="complaint-message">' +
+                ? '<p class="section-gap"><strong>Halasi Kebpro válasza:</strong></p><p class="complaint-message">' +
                   esc(c.reply) +
                   '</p>'
                 : '<p class="muted">Még nem érkezett válasz.</p>') +
@@ -420,7 +420,7 @@ function partnerReports() {
     heading(
       'PARTNERI VISSZAJELZÉSEK',
       'Bejelentéseim',
-      'Itt találod a korábbi bejelentéseidet és a Kebpro válaszait.',
+      'Itt találod a korábbi bejelentéseidet és a Halasi Kebpro válaszait.',
     ) +
     '<section class="report-shortcut"><div><h2>Probléma a rendeléseddel?</h2><p>A Rendeléseim oldalon válaszd ki az érintett rendelést, majd nyomd meg a „Probléma bejelentése” lehetőséget.</p></div><a class="button secondary" href="#history">Rendeléseim megnyitása →</a></section><section class="card section-gap"><h2>Általános visszajelzés</h2><form data-general-report="true"><label>Üzenet<textarea name="message" maxlength="2000" required rows="4"></textarea></label><label>Kép (nem kötelező)<input name="photo" type="file" accept="image/*"></label><button class="button primary">Üzenet elküldése</button></form></section>' +
     partnerComplaints()
@@ -596,7 +596,7 @@ function partnerSettings() {
     esc(data.address) +
     '</span></p><p class="small muted section-gap">Kiszállítási túra: ' +
     esc([...new Set(data.deliveryOptions.map((d) => d.route))].join(', ')) +
-    '</p></section><section class="card"><h2>Kebpro a kezdőképernyőn</h2><p class="muted section-gap">Ha a böngésző felajánlja, válaszd a Telepítés lehetőséget. iPhone-on: Megosztás → Főképernyőhöz adás. A telefonos pushhoz ezután nyisd meg az ikonnal az alkalmazást, és engedélyezd az értesítéseket.</p></section></div></div>'
+    '</p></section><section class="card"><h2>Halasi Kebpro a kezdőképernyőn</h2><p class="muted section-gap">Ha a böngésző felajánlja, válaszd a Telepítés lehetőséget. iPhone-on: Megosztás → Főképernyőhöz adás. A telefonos pushhoz ezután nyisd meg az ikonnal az alkalmazást, és engedélyezd az értesítéseket.</p></section></div></div>'
   );
 }
 
@@ -755,17 +755,6 @@ function unavailableNotice() {
         esc(items.map((i) => i.name).join(', ')) +
         '. Távolítsd el ezeket a kosárból a beküldés előtt. A többi tétel megmarad.</p>'
     : '';
-}
-
-function retentionPanel() {
-  const r = data.retention || {};
-  return (
-    '<section class="card section-gap"><h2>Rendelési előzmények megőrzése</h2><p>A legalább 3 hónapja archivált, elmúlt kiszállítású rendelések automatikusan törlődnek. A kezeletlen rendelések és a mentett rendelési listák megmaradnak.</p><p>Törlés naponta, csak friss, sikeres adatmentés után történik. A mentések saját megőrzési idejük szerint járnak le.</p><p>Utolsó ellenőrzés: ' +
-    esc(r.lastRun ? operationTime(r.lastRun) : 'Még nem futott') +
-    ' · Legutóbb törölve: ' +
-    (r.deleted || 0) +
-    '</p></section>'
-  );
 }
 
 function staffDashboard() {
@@ -1135,7 +1124,7 @@ function staffSettings() {
     heading(
       'BEÁLLÍTÁSOK',
       'Túrák és partnerek',
-      'Határidő 14:00-kor az előző napon; hétfői kiszállításnál pénteken. Emlékeztető előző este 17:00-kor és a határidő napján 10:00-kor.',
+      'Határidő 12:00-kor az előző napon; hétfői kiszállításnál pénteken. Emlékeztető előző este 17:00-kor és a határidő napján 10:00-kor.',
     ) +
     '<details id="route-settings" class="card section-gap" ' +
     (routeSettingsOpen ? 'open' : '') +
@@ -1157,7 +1146,7 @@ function staffSettings() {
           esc(r.name) +
           '" required><input type="hidden" name="days" value="' +
           r.fixedDay +
-          '"><p class="small muted section-gap">Emlékeztetők: a rendelési nap előtti este 17:00 és a rendelési napon 10:00. Határidő: 14:00; hétfői kiszállításhoz pénteken.</p><input type="hidden" name="reminder" value="10:00"><input type="hidden" name="cutoff" value="14:00"><button class="button primary">Túra mentése</button></form></section>',
+          '"><p class="small muted section-gap">Emlékeztetők: a rendelési nap előtti este 17:00 és a rendelési napon 10:00. Határidő: 12:00; hétfői kiszállításhoz pénteken.</p><input type="hidden" name="reminder" value="10:00"><input type="hidden" name="cutoff" value="12:00"><button class="button primary">Túra mentése</button></form></section>',
       )
       .join('') +
     '</div></details>' +
@@ -1196,8 +1185,7 @@ function staffSettings() {
     ) +
     '</details>' +
     staffAccess() +
-    accountControls() +
-    sessionSettings()
+    accountControls()
   );
 }
 
@@ -1371,22 +1359,6 @@ function auditPanel() {
   );
 }
 
-function operationsPanel() {
-  const o = data.operations || {};
-  return (
-    '<section class="card section-gap"><h2>Háttérfolyamatok</h2><p>Utolsó ellenőrzés: ' +
-    esc(o.lastTick ? operationTime(o.lastTick) : 'Még nem futott') +
-    '</p><p>Utolsó adatmentés: ' +
-    esc(o.backupAt ? operationTime(o.backupAt) : 'Még nincs sikeres mentés') +
-    '</p><p>Push: ' +
-    (o.pushMode === 'live' ? 'Távoli küldés bekapcsolva' : 'Helyi szimuláció') +
-    '</p>' +
-    (o.lastError ? '<p class="notice">' + esc(o.lastError) + '</p>' : '') +
-    '</section>' +
-    auditPanel()
-  );
-}
-
 function notifications() {
   return (
     heading(
@@ -1395,16 +1367,15 @@ function notifications() {
       'Itt követheted az elkészített értesítéseket és a küldési módot.',
       '<button class="button secondary" data-action="reminders">Emlékeztetők ellenőrzése</button>',
     ) +
-    '<section class="card section-gap"><h2>Admin értesítések ezen az eszközön</h2><p>Új rendelésről, bejelentésről és regisztrációról értesítést kaphatsz. iPhone-on előbb add az adminfelületet a főképernyőhöz, és onnan nyisd meg.</p><div class="settings-actions"><button class="button primary" data-action="staff-enable-push">Admin értesítések bekapcsolása</button><button class="button secondary" data-action="staff-disable-push">Értesítések kikapcsolása ezen az eszközön</button></div><p class="small muted">A háttérben küldés állapotát lent ellenőrizheted.</p></section>' +
+    '<section class="card section-gap"><h2>Admin értesítések ezen az eszközön</h2><p>Új rendelésről, bejelentésről és regisztrációról értesítést kaphatsz. iPhone-on előbb add az adminfelületet a főképernyőhöz, és onnan nyisd meg.</p><div class="settings-actions"><button class="button primary" data-action="staff-enable-push">Admin értesítések bekapcsolása</button><button class="button secondary" data-action="staff-disable-push">Értesítések kikapcsolása ezen az eszközön</button></div></section>' +
     '<p class="notice">A még nem válaszoló partnerek a rendelési nap előtti este 17:00-kor és a rendelési napon 10:00-kor kapnak emlékeztetőt. Hétfői kiszállításnál a rendelési nap péntek. A kézbesítés a háttérfolyamat és az eszköz működésétől függ.</p>' +
-    retentionPanel() +
-    operationsPanel()
+    sessionSettings()
   );
 }
 
 function sessionExplanation() {
   if (role === 'staff')
-    return '<details class="section-gap"><summary>Hogyan működik a belépés meghosszabbítása?</summary><p>A céges belépés ezen az eszközön 7 napig marad érvényes. A lejárat előtti 2 napban az alkalmazás megnyitásakor felajánljuk az újabb 7 napot. Ez nem küld push értesítést. Más eszközöket nem érint, és kijelentkezéskor vagy jelszó-visszaállításkor megszűnhet.</p></details>';
+    return '<details class="section-gap"><summary>Hogyan működik a belépés meghosszabbítása?</summary><p>A céges belépés ezen az eszközön 60 napig marad érvényes. A lejárat előtti 5 napban az alkalmazás megnyitásakor felajánljuk az újabb 60 napot. Ez nem küld push értesítést. Más eszközöket nem érint, és kijelentkezéskor vagy jelszó-visszaállításkor megszűnhet.</p></details>';
   return '<details class="section-gap"><summary>Miért jár le a belépésem, és hogyan működik a hosszabbítás?</summary><div class="section-gap"><p>A belépésed ezen a böngészőn vagy telepített appon 90 napig marad érvényes. Így nem kell minden rendelés előtt megadnod a jelszavadat. Az app bezárása önmagában nem jelentkeztet ki.</p><p>A lejárat előtti 7 napban felajánljuk a hosszabbítást. Ha megerősíted, a megerősítés időpontjától újabb 90 napig maradsz bejelentkezve ezen az eszközön. A hosszabbítás nem automatikus, és más telefonon vagy böngészőben nem módosítja a belépésedet.</p><p>A „Most nem” nem jelentkeztet ki: az eredeti lejáratig használhatod az appot. Legkorábban 24 óra múlva, az app használatakor újra szólunk. Addig a Beállításokból is hosszabbíthatsz. Ha lejár, újra be kell jelentkezned.</p><p>A határidő azért van, hogy egy régi vagy már nem használt eszközön ne maradjon korlátlan ideig hozzáférés. Csak saját vagy megbízható eszközön hosszabbíts. Közös vagy eladott telefonon jelentkezz ki.</p><p>A kijelentkezés, a jelszó visszaállítása vagy a fiók letiltása a 90 nap letelte előtt is megszüntetheti a hozzáférést. A böngésző adatainak törlése után szintén új belépés szükséges.</p><p>A hosszabbítás nem küld be rendelést, nem törli a piszkozatot, és nem változtatja meg az értesítési beállításokat. A push engedélye külön beállítás; ez a lejárati felhívás az app használatakor jelenik meg, nem háttérben kiküldött értesítés.</p></div></details>';
 }
 
@@ -1416,10 +1387,10 @@ function sessionSettings() {
     '</strong>.</p>' +
     (data.loginSession.canExtend
       ? '<button class="button primary" data-action="extend-session">Belépés hosszabbítása ' +
-        (role === 'staff' ? 7 : 90) +
+        (role === 'staff' ? 60 : 90) +
         ' napra</button>'
       : '<p>A hosszabbítás a lejárat előtti ' +
-        (role === 'staff' ? 2 : 7) +
+        (role === 'staff' ? 5 : 7) +
         ' napban válik elérhetővé.</p>') +
     sessionExplanation() +
     '</section>'
@@ -2070,7 +2041,7 @@ function installLegacyHandlers() {
         const reg = await registration();
         if (Notification.permission !== 'granted')
           throw new Error('Előbb engedélyezd az értesítéseket.');
-        await reg.showNotification('Kebpro · Helyi próba', {
+        await reg.showNotification('Halasi Kebpro · Helyi próba', {
           body: 'Így jelenhet meg a rendelési emlékeztetőd. Ez csak ezen az eszközön indított teszt.',
           icon: '/partner/assets/partner-v2-192.png',
           data: { url: '/partner/' },

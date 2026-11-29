@@ -33,20 +33,25 @@ function Login({
   base,
   admin,
   legal,
-  badge,
-  footer,
   registrationSearchDemo,
   geoapifySearch,
 }: {
   base: string;
   admin: boolean;
   legal: Record<string, string>;
-  badge: string;
-  footer: string;
   registrationSearchDemo: boolean;
   geoapifySearch: boolean;
 }) {
-  const [tab, setTab] = useState('login'),
+  const documentDialog = useRef<HTMLDialogElement>(null);
+  const [documentUrl, setDocumentUrl] = useState('');
+  function openDocument(event: React.MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    setDocumentUrl(event.currentTarget.href);
+    documentDialog.current?.showModal();
+  }
+  const [tab, setTab] = useState(
+      !admin && new URLSearchParams(location.search).has('register') ? 'register' : 'login',
+    ),
     [message, setMessage] = useState(''),
     [sending, setSending] = useState(false),
     inFlight = useRef(false);
@@ -143,7 +148,6 @@ function Login({
   };
   return (
     <>
-      <span className="badge amber">{badge}</span>
       <h2>
         {admin
           ? 'Céges bejelentkezés'
@@ -389,6 +393,7 @@ function Login({
                 Olvasd el az{' '}
                 <a
                   href={'/partner/legal/privacy/' + legal.privacyVersion}
+                  onClick={openDocument}
                   target="_blank"
                   rel="noopener"
                 >
@@ -402,6 +407,7 @@ function Login({
                   Elolvastam és elfogadom a{' '}
                   <a
                     href={'/partner/legal/terms/' + legal.termsVersion}
+                    onClick={openDocument}
                     target="_blank"
                     rel="noopener"
                   >
@@ -425,15 +431,36 @@ function Login({
       </p>
       {!admin && (
         <div className="legal-links">
-          <a href={'/partner/legal/terms/' + legal.termsVersion} target="_blank" rel="noopener">
+          <a
+            href={'/partner/legal/terms/' + legal.termsVersion}
+            onClick={openDocument}
+            target="_blank"
+            rel="noopener"
+          >
             Használati feltételek
           </a>
-          <a href={'/partner/legal/privacy/' + legal.privacyVersion} target="_blank" rel="noopener">
+          <a
+            href={'/partner/legal/privacy/' + legal.privacyVersion}
+            onClick={openDocument}
+            target="_blank"
+            rel="noopener"
+          >
             Adatkezelési tájékoztató
           </a>
         </div>
       )}
-      <p className="small muted">{footer}</p>
+      <dialog ref={documentDialog} aria-label="Dokumentum" style={{ width: 'min(95vw, 55rem)' }}>
+        <button className="button secondary" onClick={() => documentDialog.current?.close()}>
+          Bezárás
+        </button>
+        {documentUrl && (
+          <iframe
+            title="Dokumentum"
+            src={documentUrl}
+            style={{ width: '100%', height: '70vh', border: 0 }}
+          />
+        )}
+      </dialog>
     </>
   );
 }

@@ -25,7 +25,7 @@ function News({ news, onRefresh }: NewsProps) {
       <div className="page-heading">
         <div>
           <span className="eyebrow">HÍREK ÉS AJÁNLATOK</span>
-          <h1>Frissen a Kebprótól</h1>
+          <h1>Frissen a Halasi Kebprotól</h1>
           <p>Akciók, újdonságok és fontos tudnivalók.</p>
         </div>
         <button className="button secondary" data-action="refresh" onClick={onRefresh}>

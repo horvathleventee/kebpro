@@ -17,6 +17,7 @@ interface OrderState {
   editing: { id: string; revision: number } | null;
   orderDate: string;
   requestId: string;
+  deliveryAddress?: string;
 }
 interface OrderContext {
   getState(): OrderState;
@@ -24,7 +25,7 @@ interface OrderContext {
   render(): void;
   saveDraft(): void;
   toast(message: string): void;
-  confirm(title: string, action: () => void | Promise<void>): void;
+  confirm(title: string, action: () => void | Promise<void>, context?: { name?: string }): void;
   openProductPicker(onSelect: (product: { id: string; name: string }) => void): void;
   editHistoryOrder(id: string): void;
   api(path: string, body: object): Promise<unknown>;
@@ -98,10 +99,21 @@ export function createOrderActions(ctx: OrderContext) {
       update({ note: value, requestId: newRequest() });
       ctx.saveDraft();
     },
+    address(value: string) {
+      update({ deliveryAddress: value, requestId: newRequest() });
+      ctx.render();
+    },
     selectDelivery(date: string, element?: HTMLSelectElement) {
       if (date === state().orderDate) return;
       const change = () => {
-        update({ orderDate: date, cart: [], note: '', editing: null, requestId: newRequest() });
+        update({
+          orderDate: date,
+          cart: [],
+          note: '',
+          editing: null,
+          deliveryAddress: '',
+          requestId: newRequest(),
+        });
         ctx.render();
       };
       const { cart, note, editing, orderDate } = state();
@@ -119,7 +131,7 @@ export function createOrderActions(ctx: OrderContext) {
       }
     },
     cancelEdit() {
-      update({ editing: null, cart: [], note: '' });
+      update({ editing: null, cart: [], note: '', deliveryAddress: '' });
       ctx.render();
     },
     remove(index: number) {
@@ -169,7 +181,7 @@ export function createOrderActions(ctx: OrderContext) {
         await ctx.load();
       });
     },
-    review() {
+    review(deliveryAddress?: string, label?: string) {
       try {
         const { data, cart, note } = state(),
           unavailable = cart.filter((i) => !data.products.some((p) => p.id === i.productId));
@@ -184,25 +196,36 @@ export function createOrderActions(ctx: OrderContext) {
           throw Error(
             'Az egyik termékhez nincs megadva ár. Kérjük, fordulj az értékesítő kollégákhoz az ár beállításához.',
           );
-        ctx.confirm('Ellenőrizd a rendelésed', async () => {
-          const current = state();
-          update({ historyPage: 1 });
-          const result = (await ctx.api('responses', {
-            kind: 'order',
-            date: ctx.chosenDelivery().date,
-            items: current.cart,
-            expectedPrices,
-            note: current.note,
-            requestId: current.requestId,
-            responseId: current.editing?.id,
-            revision: current.editing?.revision,
-          })) as { response: { id: string } };
-          update({ cart: [], note: '', editing: null, requestId: newRequest() });
-          ctx.saveDraft();
-          await ctx.load();
-          ctx.navigate('history');
-          ctx.toast('Rendelés rögzítve: ' + result.response.id.slice(0, 8).toUpperCase());
-        });
+        ctx.confirm(
+          'Ellenőrizd a rendelésed',
+          async () => {
+            const current = state();
+            update({ historyPage: 1 });
+            const result = (await ctx.api('responses', {
+              kind: 'order',
+              date: ctx.chosenDelivery().date,
+              items: current.cart,
+              expectedPrices,
+              deliveryAddress,
+              note: current.note,
+              requestId: current.requestId,
+              responseId: current.editing?.id,
+              revision: current.editing?.revision,
+            })) as { response: { id: string } };
+            update({
+              cart: [],
+              note: '',
+              editing: null,
+              deliveryAddress: '',
+              requestId: newRequest(),
+            });
+            ctx.saveDraft();
+            await ctx.load();
+            ctx.navigate('history');
+            ctx.toast('Rendelés rögzítve: ' + result.response.id.slice(0, 8).toUpperCase());
+          },
+          { name: label },
+        );
       } catch (error) {
         ctx.toast((error as Error).message);
       }

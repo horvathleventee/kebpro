@@ -40,7 +40,8 @@ test('Budapest schedule uses the previous day cutoff and handles DST/weekends', 
     time: '14:00',
   });
   assert.equal(d.nextDelivery(state, partner, morning).date, '2026-10-15');
-  assert.equal(d.nextDelivery(state, partner, new Date('2026-10-14T12:00:00Z')).open, false);
+  assert.equal(d.nextDelivery(state, partner, new Date('2026-10-14T09:59:59Z')).open, true);
+  assert.equal(d.nextDelivery(state, partner, new Date('2026-10-14T10:00:00Z')).open, false);
   assert.equal(d.nextDelivery(state, partner, new Date('2026-10-16T08:00:00Z')).date, '2026-10-20');
   assert.equal(d.localTime(new Date('2026-10-26T08:00:00Z')).time, '09:00');
   assert.equal(d.validDate('2026-02-30'), false);
@@ -179,6 +180,7 @@ test('HTTP authorization, CSRF, partner isolation, order->admin flow and news pu
   const { app, store, ready } = createPortalApp({
     filename: ':memory:',
     now: () => morning,
+    developerUsername: 'admin',
     adminCredentials: { username: 'admin', password: 'test-admin-password' },
   });
   await ready;
@@ -805,7 +807,7 @@ test('Recovery HTTP endpoints work without login and enforce origin; SMTP errors
   const { app, store, ready } = createPortalApp({
     filename: ':memory:',
     sendEmail: async (m) => {
-      if (m.subject === 'Kebpro · Jelszó visszaállítása') messages.push(m);
+      if (m.subject === 'Halasi Kebpro · Jelszó visszaállítása') messages.push(m);
     },
   });
   await ready;
@@ -1403,7 +1405,8 @@ test('Account disable revokes sessions, reset tokens, devices and pending invita
   assert.equal(s.sessions.length, 1);
   assert.equal(s.passwordResets.length, 0);
   assert.equal(s.subscriptions.length, 0);
-  setAccountStatus(s, { id: 'b', status: 'disabled' }, 'a');
+  assert.throws(() => setAccountStatus(s, { id: 'b', status: 'disabled' }, 'a'));
+  setAccountStatus(s, { id: 'b', status: 'disabled' }, 'a', 'staff');
   assert.equal(s.staffInvitations[0].status, 'revoked');
   assert.equal(s.staffInvitations[0].hash, undefined);
   assert.throws(() => setAccountStatus(s, { id: 'a', status: 'disabled' }, 'b'));
@@ -1567,8 +1570,11 @@ test('Disabled HTTP account loses existing session and cannot log in; staff acti
       403,
     );
     const s = await store.read();
-    assert.equal(s.auditLog.at(-1).action, 'accounts');
-    assert.equal(s.auditLog.at(-1).changes[0].after.status, 'disabled');
+    assert.equal(s.auditLog.at(-1).action, 'login-denied');
+    assert.equal(
+      s.auditLog.findLast((event) => event.action === 'accounts').changes[0].after.status,
+      'disabled',
+    );
   } finally {
     await new Promise((r) => server.close(r));
     await store.close();
@@ -1606,7 +1612,7 @@ test('Live worker dispatches eligible messages once through injected transport, 
   }
 });
 
-test('Partner login persists 90 days while staff login lasts seven days', async () => {
+test('Partner login persists 90 days while staff login lasts sixty days', async () => {
   const { app, store, ready } = createPortalApp({ filename: ':memory:' });
   const admin = await ready;
   const auth = require('../portal/auth');
@@ -1630,7 +1636,7 @@ test('Partner login persists 90 days while staff login lasts seven days', async 
   try {
     for (const [base, credentials, days] of [
       ['/partner', { username: 'longlogin', password: '12345678' }, 90],
-      ['/partner-admin', admin, 7],
+      ['/partner-admin', admin, 60],
     ]) {
       const before = Date.now();
       const res = await fetch(origin + base + '/api/login', {

@@ -41,7 +41,7 @@ export function ExportDialog({ file, url, onClose }: { file: File; url: string; 
     close = useRef<HTMLButtonElement>(null),
     [error, setError] = useState('');
   let canShare = false;
-  const shareData = { files: [file], title: 'Kebpro bejelentés' };
+  const shareData = { files: [file], title: 'Halasi Kebpro bejelentés' };
   try {
     canShare = Boolean(typeof navigator.share === 'function' && navigator.canShare?.(shareData));
   } catch {}

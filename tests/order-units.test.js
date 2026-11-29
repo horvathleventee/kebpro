@@ -144,8 +144,7 @@ test('nyárs sizes, per-size prices, mixed lines and templates are preserved', (
   const product = state.products[0];
   const partner = state.partners[0];
   const { assessOrder } = require('../portal/client/order-assessment.cjs');
-  for (const size of [5, 10, 15, 20, 30, 40, 50, 60])
-    domain.updatePrice(state, { productId: product.id, unit: `nyars-${size}`, price: size * 100 });
+  domain.updatePrice(state, { productId: product.id, unit: 'kg', price: 100 });
   const items = [
     { productId: product.id, quantity: 2, unit: 'db', spitWeight: 5 },
     { productId: product.id, quantity: 1, unit: 'db', spitWeight: 10 },
@@ -200,10 +199,7 @@ test('Admin prices and promotions use only the product ordering units', () => {
   const spit = state.products.find((p) => p.name === 'Csirke kebab');
   const view = domain.adminView(state, '2026-10-15');
   assert.deepEqual(view.products.find((p) => p.id === carton.id).availablePriceUnits, ['karton']);
-  assert.deepEqual(
-    view.products.find((p) => p.id === spit.id).availablePriceUnits,
-    [5, 10, 15, 20, 30, 40, 50, 60].map((n) => `nyars-${n}`),
-  );
+  assert.deepEqual(view.products.find((p) => p.id === spit.id).availablePriceUnits, ['kg']);
   assert.throws(
     () => domain.updatePrice(state, { productId: carton.id, unit: 'kg', price: 1000 }),
     domain.InputError,
@@ -230,7 +226,9 @@ test('Admin prices and promotions use only the product ordering units', () => {
     () => domain.updatePrice(state, { productId: spit.id, unit: 'db', price: 1000 }),
     domain.InputError,
   );
-  domain.updatePrice(state, { productId: spit.id, unit: 'nyars-5', price: 1000 });
+  assert.throws(() =>
+    domain.updatePrice(state, { productId: spit.id, unit: 'nyars-5', price: 1000 }),
+  );
 });
 
 test('Admin pricing handles older responses without unit metadata', () => {
@@ -239,7 +237,7 @@ test('Admin pricing handles older responses without unit metadata', () => {
   for (const product of state.products) {
     const expected =
       product.id === 'product-1' || product.id === 'product-2' || product.id === 'product-3'
-        ? [5, 10, 15, 20, 30, 40, 50, 60].map((n) => `nyars-${n}`)
+        ? ['kg']
         : [units[product.name]];
     assert.deepEqual(availableUnits(product), expected, product.name);
   }

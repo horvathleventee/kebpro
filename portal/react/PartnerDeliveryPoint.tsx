@@ -1,7 +1,13 @@
 import React from 'react';
 import { AddressPicker } from './AddressPicker';
 
-export function PartnerDeliveryPoint({ requiredOnly = false }: { requiredOnly?: boolean }) {
+export function PartnerDeliveryPoint({
+  requiredOnly = false,
+  secondary = false,
+}: {
+  requiredOnly?: boolean;
+  secondary?: boolean;
+}) {
   const [state, setState] = React.useState<{
     address: string;
     pending: boolean;
@@ -15,13 +21,17 @@ export function PartnerDeliveryPoint({ requiredOnly = false }: { requiredOnly?: 
   const [busy, setBusy] = React.useState(false);
   const [message, setMessage] = React.useState('');
   async function load() {
-    const response = await fetch('/partner/api/tracking-address', { cache: 'no-store' });
+    const response = await fetch(
+      '/partner/api/tracking-address' + (secondary ? '?secondary=1' : ''),
+      { cache: 'no-store' },
+    );
     if (!response.ok) throw Error('A szállítási hely nem érhető el.');
     const next = await response.json();
     if (next.required) {
       wasRequired.current = true;
       setEditing(true);
     }
+    if (secondary && !next.pending && !next.verified) setEditing(true);
     setState(next);
   }
   React.useEffect(() => {
@@ -37,7 +47,7 @@ export function PartnerDeliveryPoint({ requiredOnly = false }: { requiredOnly?: 
       const response = await fetch('/partner/api/tracking-address', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
-        body: JSON.stringify({ address: state.address, ...point }),
+        body: JSON.stringify({ address: state.address, secondary, ...point }),
       });
       if (!response.ok)
         throw Error('A helyet nem sikerült beküldeni. Frissítsd az oldalt, és próbáld újra.');
@@ -56,7 +66,7 @@ export function PartnerDeliveryPoint({ requiredOnly = false }: { requiredOnly?: 
   return (
     <section className="card section-gap">
       <span className="partner-section-label">SZÁLLÍTÁSI HELY</span>
-      <h2>Szállítási pont a térképen</h2>
+      <h2>{secondary ? 'Második cím a térképen' : 'Szállítási pont a térképen'}</h2>
       {state?.required && (
         <p className="notice">
           Az első rendelés előtt kötelező megjelölni és beküldeni a szállítás pontos helyét. A
@@ -95,6 +105,7 @@ export function PartnerDeliveryPoint({ requiredOnly = false }: { requiredOnly?: 
                 javaslatot.
               </p>
               <AddressPicker
+                initialQuery={secondary ? state.address : undefined}
                 onSelect={(latitude, longitude) => {
                   setPoint({ latitude, longitude });
                   setConfirmed(false);

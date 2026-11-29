@@ -41,8 +41,8 @@ export function assessOrder(items: readonly AssessmentItem[]): Assessment {
 }
 export function assessmentMessage(status: Assessment): string {
   if (status === 'below')
-    return 'A rendelt mennyiség várhatóan nem elegendő a kiszállításhoz. Rendelésedet elküldheted, de előfordulhat, hogy a Kebpro munkatársa telefonon felkeres egyeztetés céljából.';
+    return 'A rendelt mennyiség várhatóan nem elegendő a kiszállításhoz. Rendelésedet elküldheted, de előfordulhat, hogy a Halasi Kebpro munkatársa telefonon felkeres egyeztetés céljából.';
   if (status === 'unknown')
-    return 'A rendelt mennyiség ellenőrzést igényel. Rendelésedet elküldheted, de előfordulhat, hogy a Kebpro munkatársa telefonon felkeres egyeztetés céljából.';
+    return 'A rendelt mennyiség ellenőrzést igényel. Rendelésedet elküldheted, de előfordulhat, hogy a Halasi Kebpro munkatársa telefonon felkeres egyeztetés céljából.';
   return '';
 }
