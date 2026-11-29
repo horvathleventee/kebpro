@@ -105,7 +105,10 @@ function ReplyForm({
   }
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending.current) return;
+    const button = (event.nativeEvent as SubmitEvent).submitter;
+    if (!(button instanceof HTMLButtonElement) || pending.current) return;
+    const status = button.value;
+    if (status !== 'open' && status !== 'resolved') return;
     pending.current = true;
     setBusy(true);
     setMessage('');
@@ -113,7 +116,7 @@ function ReplyForm({
       await onReply({
         id: complaint.id,
         reply: draft.reply,
-        status: draft.status,
+        status,
         expectedRevision: draft.revision,
       });
       writeDraft(complaint.id, null);
@@ -156,20 +159,11 @@ function ReplyForm({
         />
       </label>
       <div className="complaint-reply-actions">
-        <label>
-          Állapot
-          <select
-            name="status"
-            value={draft.status}
-            disabled={busy}
-            onChange={(event) => change({ ...draft, status: event.target.value })}
-          >
-            <option value="open">Nyitott</option>
-            <option value="resolved">Lezárva</option>
-          </select>
-        </label>
-        <button className="button primary" disabled={busy}>
-          {busy ? 'Mentés…' : 'Válasz és állapot mentése'}
+        <button type="submit" value="open" className="button secondary" disabled={busy}>
+          {complaint.status === 'resolved' ? 'Újranyitás' : 'Maradjon nyitva'}
+        </button>
+        <button type="submit" value="resolved" className="button primary" disabled={busy}>
+          {complaint.status === 'resolved' ? 'Válasz mentése' : 'Lezárás'}
         </button>
       </div>
       {dirty && (

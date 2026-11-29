@@ -367,11 +367,10 @@ const { createPortalApp } = require('../portal/app'),
     await admin.locator('.complaint-photo-viewer button').click();
     await admin.locator('.complaint-photo-viewer').waitFor({ state: 'detached' });
     await admin.locator('[data-complaint-reply] textarea').fill('A problémát rendezzük.');
-    await admin.locator('[data-complaint-reply] select').selectOption('resolved');
-    await admin
-      .locator('[data-complaint-reply]')
-      .getByRole('button', { name: 'Válasz és állapot mentése' })
-      .click();
+    const replyForm = admin.locator('[data-complaint-reply]');
+    await replyForm.getByRole('button', { name: 'Maradjon nyitva' }).click();
+    await admin.getByText(/A válasz és az állapot mentve/).first().waitFor();
+    await replyForm.getByRole('button', { name: 'Lezárás', exact: true }).click();
     await admin.getByRole('button', { name: /Lezárt bejelentések/ }).click();
     await admin.locator('.badge').filter({ hasText: 'Lezárt' }).waitFor();
     await partner.reload();
