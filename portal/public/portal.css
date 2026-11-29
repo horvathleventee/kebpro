@@ -4845,3 +4845,39 @@ body[data-role='staff'] .settings-reference {
 
 .order-quantity-value { display: flex; align-items: center; gap: .5rem; }
 .order-quantity-value input { flex: 1; min-width: 0; }
+
+.report-status { display: inline-block; padding: .4rem .8rem; border-radius: .5rem; font-size: 1.05rem; }
+.report-status.open { background: #fff0cd; color: #694000; }
+.report-status.closed { background: #def1e6; color: #175035; }
+.report-reply {
+  margin: 1rem 0;
+  background: #f3faf2;
+  color: #000;
+  border: 1px solid #bad7b8;
+  border-radius: .75rem;
+}
+.report-reply h3 {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  margin: 0;
+  padding: .55rem 1rem;
+  background: #cde9c9;
+  color: #000;
+  border-radius: .7rem .7rem 0 0;
+  font-size: 1rem;
+}
+.report-reply-logo {
+  width: 4.25rem;
+  height: auto;
+  flex: none;
+}
+.report-reply .complaint-message {
+  margin: 0;
+  padding: .8rem 1rem;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.complaint-meta .complaint-call { min-height: 48px; align-items: center; gap: .5rem; font-size: 1rem; }

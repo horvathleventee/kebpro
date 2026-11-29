@@ -24,6 +24,10 @@ const { createPortalApp } = require('../portal/app'),
     let u = s.users.find((x) => x.username === 'uitestpartner');
     u.status = 'approved';
     u.partnerId = 'partner-1';
+    Object.assign(
+      s.partners.find((p) => p.id === u.partnerId),
+      { contact: 'Teszt Kapcsolattartó', phone: '+36301234567' },
+    );
     s.products[0].prices = { kg: 400 };
   });
   const server = portal.app.listen(0, '127.0.0.1');
@@ -368,13 +372,25 @@ const { createPortalApp } = require('../portal/app'),
     await admin.locator('.complaint-photo-viewer').waitFor({ state: 'detached' });
     await admin.locator('[data-complaint-reply] textarea').fill('A problémát rendezzük.');
     const replyForm = admin.locator('[data-complaint-reply]');
+    await admin.getByText('Teszt Kapcsolattartó', { exact: true }).waitFor();
+    assert.equal(
+      await admin
+        .getByRole('link', { name: 'Hívás: +36301234567', exact: true })
+        .getAttribute('href'),
+      'tel:+36301234567',
+    );
+    await partner.getByText('Nyitott bejelentés', { exact: true }).waitFor();
     await replyForm.getByRole('button', { name: 'Maradjon nyitva' }).click();
-    await admin.getByText(/A válasz és az állapot mentve/).first().waitFor();
+    await admin
+      .getByText(/A válasz és az állapot mentve/)
+      .first()
+      .waitFor();
     await replyForm.getByRole('button', { name: 'Lezárás', exact: true }).click();
     await admin.getByRole('button', { name: /Lezárt bejelentések/ }).click();
     await admin.locator('.badge').filter({ hasText: 'Lezárt' }).waitFor();
     await partner.reload();
-    await partner.getByText('A problémát rendezzük.').waitFor();
+    await partner.getByText('✓ Lezárt bejelentés', { exact: true }).waitFor();
+    await partner.locator('.report-reply').getByText('A problémát rendezzük.').waitFor();
     assert.equal(await admin.locator('#mobile-more-count').innerText(), '1');
     await admin.locator('#mobile-more summary').click();
     await admin.keyboard.press('Escape');

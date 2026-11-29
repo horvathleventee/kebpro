@@ -168,9 +168,9 @@ function PartnerComplaints({
         {list.length ? (
           list.map((c) => (
             <article className="card" key={c.id}>
-              <span className={'badge ' + (c.status === 'resolved' ? 'green' : 'amber')}>
-                {c.status === 'resolved' ? 'Lez\xE1rva' : 'Feldolgoz\xE1sra v\xE1r'}
-              </span>
+              <strong className={'report-status ' + (c.status === 'resolved' ? 'closed' : 'open')}>
+                {c.status === 'resolved' ? '✓ Lezárt bejelentés' : 'Nyitott bejelentés'}
+              </strong>
               <p>
                 <strong>
                   {c.orderId
@@ -182,17 +182,24 @@ function PartnerComplaints({
                 </strong>
               </p>
               <p className="complaint-message">{c.message}</p>
-              <ComplaintPhotos complaint={c} onView={onView} />
               {c.reply ? (
-                <>
-                  <p className="section-gap">
-                    <strong>Halasi Kebpro válasza:</strong>
-                  </p>
+                <section className="report-reply">
+                  <h3>
+                    <img
+                      className="report-reply-logo"
+                      src="/partner/logo.png"
+                      alt=""
+                      width="85"
+                      height="39"
+                    />
+                    Halasi Kebpro válasza
+                  </h3>
                   <p className="complaint-message">{c.reply}</p>
-                </>
+                </section>
               ) : (
                 <p className="muted">Még nem érkezett válasz.</p>
               )}
+              <ComplaintPhotos complaint={c} onView={onView} />
             </article>
           ))
         ) : (

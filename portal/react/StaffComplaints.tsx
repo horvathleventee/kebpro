@@ -203,7 +203,7 @@ function StaffComplaints({
   onExport,
   onError,
 }: ComplaintActions & {
-  data: { allPartners: { complaints?: StaffComplaint[] }[] };
+  data: { allPartners: { contact?: string; phone?: string; complaints?: StaffComplaint[] }[] };
   onPhoto(id: string, label: string): void;
   onExport(id: string): Promise<unknown>;
 }) {
@@ -211,7 +211,13 @@ function StaffComplaints({
   const [search, setSearch] = React.useState('');
   const [feedback, setFeedback] = React.useState('');
   const list = data.allPartners
-    .flatMap((p) => p.complaints || [])
+    .flatMap((partner) =>
+      (partner.complaints || []).map((c) => ({
+        ...c,
+        contact: partner.contact,
+        phone: partner.phone,
+      })),
+    )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const counts = {
     open: list.filter((c) => c.status !== 'resolved').length,
@@ -314,6 +320,18 @@ function StaffComplaints({
                   : 'Általános visszajelzés'}
               </p>
               <p>Beérkezett: {timeLabel(c.createdAt)}</p>
+              <p>
+                Kapcsolattartó: <strong>{c.contact || 'Nincs megadva'}</strong>
+              </p>
+              <p>
+                {c.phone ? (
+                  <a className="button primary complaint-call" href={'tel:' + c.phone}>
+                    <span aria-hidden="true">☎</span> Hívás: {c.phone}
+                  </a>
+                ) : (
+                  'Telefonszám: nincs megadva'
+                )}
+              </p>
             </div>
             <div className="complaint-panels">
               <section className="complaint-panel">
