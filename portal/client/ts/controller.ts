@@ -370,7 +370,14 @@ export function startPortalController(screens: PortalScreens) {
   function operationTime(value: string) {
     return new Date(value).toLocaleString('hu-HU', { timeZone: 'Europe/Budapest' });
   }
-  const { registration, keyBytes, enablePartnerPush, offerPushSetup } = createPushController({
+  const {
+    registration,
+    keyBytes,
+    enablePartnerPush,
+    offerPushSetup,
+    declinePushOffer,
+    rememberPushEnabled,
+  } = createPushController({
     role,
     appState,
     screens,
@@ -382,18 +389,7 @@ export function startPortalController(screens: PortalScreens) {
     navigator,
     localStorage,
   });
-  const deviceMarker = () =>
-    'kebpro-push-active:' +
-    role +
-    ':' +
-    (role === 'staff' ? appState.state.data.currentUserId : appState.state.data.id);
-  function rememberDevice(active: boolean) {
-    try {
-      localStorage.setItem(deviceMarker(), active ? 'yes' : 'no');
-    } catch {}
-  }
-  let recoveryShown = false,
-    statusChecking = false,
+  let statusChecking = false,
     lastStatusCheck = 0;
   async function deviceStatus() {
     if (
@@ -409,10 +405,7 @@ export function startPortalController(screens: PortalScreens) {
     const result = await api<{ registered: boolean }>('subscription-status', {
       endpoint: subscription.endpoint,
     });
-    if (result.registered) {
-      rememberDevice(true);
-      return 'on' as const;
-    }
+    if (result.registered) return 'on' as const;
     return 'missing' as const;
   }
   async function enableStaffPush() {
@@ -432,7 +425,7 @@ export function startPortalController(screens: PortalScreens) {
         applicationServerKey: keyBytes(appState.state.data.publicKey),
       }));
     const result = await api<{ mode: string }>('subscription', sub.toJSON());
-    rememberDevice(true);
+    rememberPushEnabled();
     toast(
       result.mode === 'live'
         ? 'Admin értesítések bekapcsolva.'
@@ -441,10 +434,8 @@ export function startPortalController(screens: PortalScreens) {
     await load();
   }
   function offerDeviceSetup() {
-    offerPushSetup();
     if (
       statusChecking ||
-      recoveryShown ||
       document.hidden ||
       document.querySelector('dialog[open]') ||
       Date.now() - lastStatusCheck < 60000
@@ -455,31 +446,8 @@ export function startPortalController(screens: PortalScreens) {
     void (async () => {
       try {
         const status = await deviceStatus();
-        let previousState: string | null = null;
-        try {
-          previousState = localStorage.getItem(deviceMarker());
-        } catch {}
-        if (
-          ((status === 'missing' && previousState !== 'no') ||
-            (previousState === 'yes' && (status === 'off' || status === 'denied'))) &&
-          !document.hidden &&
-          !document.querySelector('dialog[open]')
-        ) {
-          recoveryShown = true;
-          screens.openPushWelcome({
-            supported: true,
-            denied: status === 'denied',
-            recovery: true,
-            onEnable: async () => {
-              if (role === 'staff') await enableStaffPush();
-              else {
-                await enablePartnerPush();
-                rememberDevice(true);
-              }
-            },
-            onLater: () => {},
-          });
-        }
+        if (!document.hidden)
+          offerPushSetup(status, role === 'staff' ? enableStaffPush : enablePartnerPush);
       } catch {
         /* Network failures are not evidence that a subscription expired. */
       } finally {
@@ -811,7 +779,7 @@ export function startPortalController(screens: PortalScreens) {
             await api('subscription', { endpoint: subscription.endpoint }, 'DELETE');
             await subscription.unsubscribe();
           }
-          rememberDevice(false);
+          declinePushOffer();
           toast('Az eszköz leiratkozott.');
           await load();
         },
@@ -921,7 +889,7 @@ export function startPortalController(screens: PortalScreens) {
             await api('subscription', { endpoint: subscription.endpoint }, 'DELETE');
             await subscription.unsubscribe();
           }
-          rememberDevice(false);
+          declinePushOffer();
           toast('Ez az eszköz leiratkozott.');
           await load();
         },
@@ -1162,7 +1130,6 @@ export function startPortalController(screens: PortalScreens) {
         base,
         (body) => api('logout', body),
       );
-      rememberDevice(false);
       location.href = base + '/login';
     } catch (err) {
       toast(err instanceof Error ? err.message : 'A művelet nem sikerült.');

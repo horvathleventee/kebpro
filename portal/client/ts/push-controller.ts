@@ -1,14 +1,16 @@
 import type { PortalRole } from './types';
 interface PushContext {
   role: PortalRole;
-  appState: { state: { data: { id: string; publicKey: string } } };
+  appState: { state: { data: { id: string; currentUserId?: string; publicKey: string } } };
   screens: {
     openPushWelcome(props: {
+      staff: boolean;
       supported: boolean;
       denied: boolean;
       recovery?: boolean;
       onEnable(): Promise<void>;
       onLater(): void;
+      onDecline(): void;
     }): void;
   };
   api(
@@ -64,11 +66,13 @@ export function createPushController(ctx: PushContext) {
   }
   let pushOfferShown = false;
   function pushSetupKey() {
-    return 'kebpro-push-intro-v1:' + appState.state.data.id;
+    return role === 'staff'
+      ? 'kebpro-staff-push-intro-v1:' + appState.state.data.currentUserId
+      : 'kebpro-push-intro-v1:' + appState.state.data.id;
   }
-  function rememberPushOffer() {
+  function rememberPushOffer(value: 'seen' | 'declined' | 'enabled') {
     try {
-      localStorage.setItem(pushSetupKey(), 'seen');
+      localStorage.setItem(pushSetupKey(), value);
     } catch {}
   }
   async function enablePartnerPush() {
@@ -94,7 +98,7 @@ export function createPushController(ctx: PushContext) {
         applicationServerKey: keyBytes(appState.state.data.publicKey),
       }));
     const result = await api('subscription', { ...subscription.toJSON(), enableNews: true });
-    rememberPushOffer();
+    rememberPushEnabled();
     toast(
       result.mode === 'live'
         ? 'Értesítések és hírek bekapcsolva. A hírek a Beállításokban kikapcsolhatók.'
@@ -102,11 +106,29 @@ export function createPushController(ctx: PushContext) {
     );
     await load();
   }
-  function offerPushSetup() {
-    if (role !== 'partner' || pushOfferShown || document.querySelector('dialog[open]')) return;
+  function rememberPushEnabled() {
+    pushOfferShown = false;
+    rememberPushOffer('enabled');
+  }
+  function declinePushOffer() {
+    pushOfferShown = true;
+    rememberPushOffer('declined');
+  }
+  function offerPushSetup(
+    status: 'on' | 'off' | 'missing' | 'denied' | 'unsupported',
+    onEnable = enablePartnerPush,
+  ) {
+    if (status === 'on') {
+      pushOfferShown = false;
+      return;
+    }
+    if (pushOfferShown || document.querySelector('dialog[open]')) return;
+    let preference: string | null = null;
     try {
-      if (localStorage.getItem(pushSetupKey()) === 'seen') return;
+      preference = localStorage.getItem(pushSetupKey());
     } catch {}
+    if (preference === 'declined' || (status === 'unsupported' && (preference || role === 'staff')))
+      return;
     pushOfferShown = true;
     const supported =
       'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator;
@@ -114,12 +136,24 @@ export function createPushController(ctx: PushContext) {
     screens.openPushWelcome({
       supported,
       denied,
-      onEnable: enablePartnerPush,
-      onLater: rememberPushOffer,
+      staff: role === 'staff',
+      recovery: preference === 'enabled' || status === 'missing',
+      onEnable,
+      onLater: () => {
+        if (!preference) rememberPushOffer('seen');
+      },
+      onDecline: declinePushOffer,
     });
   }
 
-  return { registration, keyBytes, enablePartnerPush, offerPushSetup };
+  return {
+    registration,
+    keyBytes,
+    enablePartnerPush,
+    offerPushSetup,
+    declinePushOffer,
+    rememberPushEnabled,
+  };
 }
 
 export async function logoutWithPushCleanup(

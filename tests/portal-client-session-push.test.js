@@ -257,11 +257,56 @@ test('push introduction is remembered for the same partner and skips staff', () 
     navigator: {},
     localStorage,
   };
-  createPushController(ctx).offerPushSetup();
+  createPushController(ctx).offerPushSetup('unsupported');
   assert.equal(count, 1);
   dialog.onLater();
-  createPushController(ctx).offerPushSetup();
+  createPushController(ctx).offerPushSetup('unsupported');
   assert.equal(count, 1);
-  createPushController({ ...ctx, role: 'staff' }).offerPushSetup();
+  createPushController({ ...ctx, role: 'staff' }).offerPushSetup('unsupported');
   assert.equal(count, 1);
+  const returning = createPushController({
+    ...ctx,
+    window: { atob, Notification: {}, PushManager: {} },
+    navigator: { serviceWorker: {} },
+  });
+  returning.offerPushSetup('on');
+  assert.equal(count, 1);
+  returning.offerPushSetup('off');
+  assert.equal(dialog.recovery, false);
+  returning.offerPushSetup('off');
+  assert.equal(count, 2);
+  returning.offerPushSetup('on');
+  returning.offerPushSetup('missing');
+  assert.equal(count, 3);
+});
+
+test('explicit refusal survives reopening and is scoped to the role and account', () => {
+  const localStorage = storage();
+  const offers = [];
+  function controller(role, id) {
+    return createPushController({
+      role,
+      appState: { state: { data: { id, currentUserId: id } } },
+      window: { atob, Notification: {}, PushManager: {} },
+      document: { querySelector: () => null },
+      navigator: { serviceWorker: {} },
+      localStorage,
+      screens: { openPushWelcome: (offer) => offers.push(offer) },
+    });
+  }
+  for (const role of ['staff', 'partner']) {
+    controller(role, 'a').offerPushSetup('off');
+    assert.equal(offers.length, 1);
+    offers.pop().onDecline();
+    controller(role, 'a').offerPushSetup('missing');
+    assert.equal(offers.length, 0);
+    controller(role, 'b').offerPushSetup('off');
+    offers.pop().onLater();
+    controller(role, 'b').offerPushSetup('off');
+    assert.equal(offers.length, 1);
+    offers.pop();
+    controller(role, 'a').rememberPushEnabled();
+    controller(role, 'a').offerPushSetup('off');
+    assert.equal(offers.pop().recovery, true);
+  }
 });

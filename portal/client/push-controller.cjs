@@ -60,11 +60,11 @@ function createPushController(ctx) {
   }
   let pushOfferShown = false;
   function pushSetupKey() {
-    return "kebpro-push-intro-v1:" + appState.state.data.id;
+    return role === "staff" ? "kebpro-staff-push-intro-v1:" + appState.state.data.currentUserId : "kebpro-push-intro-v1:" + appState.state.data.id;
   }
-  function rememberPushOffer() {
+  function rememberPushOffer(value) {
     try {
-      localStorage.setItem(pushSetupKey(), "seen");
+      localStorage.setItem(pushSetupKey(), value);
     } catch {
     }
   }
@@ -84,29 +84,56 @@ function createPushController(ctx) {
       applicationServerKey: keyBytes(appState.state.data.publicKey)
     });
     const result = await api("subscription", { ...subscription.toJSON(), enableNews: true });
-    rememberPushOffer();
+    rememberPushEnabled();
     toast(
       result.mode === "live" ? "\xC9rtes\xEDt\xE9sek \xE9s h\xEDrek bekapcsolva. A h\xEDrek a Be\xE1ll\xEDt\xE1sokban kikapcsolhat\xF3k." : "\xC9rtes\xEDt\xE9sek \xE9s h\xEDrek be\xE1ll\xEDtva. A t\xE1voli k\xFCld\xE9s jelenleg nem akt\xEDv."
     );
     await load();
   }
-  function offerPushSetup() {
-    if (role !== "partner" || pushOfferShown || document.querySelector("dialog[open]")) return;
+  function rememberPushEnabled() {
+    pushOfferShown = false;
+    rememberPushOffer("enabled");
+  }
+  function declinePushOffer() {
+    pushOfferShown = true;
+    rememberPushOffer("declined");
+  }
+  function offerPushSetup(status, onEnable = enablePartnerPush) {
+    if (status === "on") {
+      pushOfferShown = false;
+      return;
+    }
+    if (pushOfferShown || document.querySelector("dialog[open]")) return;
+    let preference = null;
     try {
-      if (localStorage.getItem(pushSetupKey()) === "seen") return;
+      preference = localStorage.getItem(pushSetupKey());
     } catch {
     }
+    if (preference === "declined" || status === "unsupported" && (preference || role === "staff"))
+      return;
     pushOfferShown = true;
     const supported = "Notification" in window && "PushManager" in window && "serviceWorker" in navigator;
     const denied = supported && Notification.permission === "denied";
     screens.openPushWelcome({
       supported,
       denied,
-      onEnable: enablePartnerPush,
-      onLater: rememberPushOffer
+      staff: role === "staff",
+      recovery: preference === "enabled" || status === "missing",
+      onEnable,
+      onLater: () => {
+        if (!preference) rememberPushOffer("seen");
+      },
+      onDecline: declinePushOffer
     });
   }
-  return { registration, keyBytes, enablePartnerPush, offerPushSetup };
+  return {
+    registration,
+    keyBytes,
+    enablePartnerPush,
+    offerPushSetup,
+    declinePushOffer,
+    rememberPushEnabled
+  };
 }
 async function logoutWithPushCleanup(serviceWorker, base, logout) {
   let subscription;

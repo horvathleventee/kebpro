@@ -4,6 +4,8 @@ export function PushWelcome({
   supported,
   denied,
   recovery = false,
+  staff,
+  onDecline,
   onEnable,
   onLater,
   onClose,
@@ -11,6 +13,8 @@ export function PushWelcome({
   supported: boolean;
   denied: boolean;
   recovery?: boolean;
+  staff: boolean;
+  onDecline(): void;
   onEnable(): Promise<void>;
   onLater(): void;
   onClose(): void;
@@ -50,7 +54,9 @@ export function PushWelcome({
       <p>
         {recovery
           ? 'A korábbi feliratkozás már nem aktív. Kapcsold be újra az értesítéseket ezen az eszközön.'
-          : 'Az engedélyezéssel a rendelési emlékeztetők mellett a hírekről és akciókról szóló értesítéseket is bekapcsolod. Ezeket később külön kikapcsolhatod a Beállításokban.'}
+          : staff
+            ? 'Kapcsold be ezen az eszközön az adminisztrációs értesítéseket.'
+            : 'Az engedélyezéssel a rendelési emlékeztetők mellett a hírekről és akciókról szóló értesítéseket is bekapcsolod. Ezeket később külön kikapcsolhatod a Beállításokban.'}
       </p>
       <p>
         {denied
@@ -66,8 +72,18 @@ export function PushWelcome({
         {error}
       </p>
       <div className="dialog-actions">
-        <button className="button secondary" id="push-later" onClick={later}>
-          Most nem
+        <button className="button secondary" disabled={busy} id="push-later" onClick={later}>
+          Később
+        </button>
+        <button
+          className="button secondary"
+          disabled={busy}
+          onClick={() => {
+            onDecline();
+            dialog.current?.close();
+          }}
+        >
+          Nem kérem többé ezen az eszközön
         </button>
         {supported && !denied && (
           <button className="button primary" id="push-accept" disabled={busy} onClick={enable}>
@@ -147,7 +163,7 @@ export function SessionRenewal({
             dialog.current?.close();
           }}
         >
-          Most nem
+          Később
         </button>
         <button className="button primary" id="renew-accept" disabled={busy} onClick={renew}>
           Igen, maradjak bejelentkezve
